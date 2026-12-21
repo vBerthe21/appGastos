@@ -1,0 +1,15 @@
+services:
+  db:
+    image: postgres:18
+    environment:
+      POSTGRES_USER: appgastos
+      POSTGRES_PASSWORD: appgastos
+      POSTGRES_DB: appgastos
+    ports:
+      - "5432:5432"
+    volumes:
+      - ./db/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql
+      - datos:/var/lib/postgresql
+
+volumes:
+  datos:

@@ -1,0 +1,61 @@
+CREATE TABLE usuario(
+    dni int NOT NULL PRIMARY KEY,
+    nombre VARCHAR(255) NOT NULL,
+    apellido VARCHAR(255) NOT NULL,
+    dinero numeric(12,2) NOT NULL DEFAULT 0,
+    piso numeric(12,2),
+    fecha_inicio_tope date,
+    fecha_fin_tope date,
+    monto_tope numeric(12,2),
+
+    CONSTRAINT chk_fechas CHECK (fecha_inicio_tope <= fecha_fin_tope),
+
+    CONSTRAINT chk_tope CHECK ((fecha_inicio_tope IS NULL AND fecha_fin_tope IS NULL AND monto_tope IS NULL) OR 
+        (fecha_inicio_tope IS NOT NULL AND fecha_fin_tope IS NOT NULL AND monto_tope IS NOT NULL))
+);
+
+CREATE TABLE grupo(
+    id SERIAL PRIMARY KEY,
+    nombre VARCHAR(255) NOT NULL
+);
+
+CREATE TABLE transaccion(
+    id SERIAL PRIMARY KEY,
+    dni_usuario int NOT NULL,
+    id_grupo int,
+    fecha date NOT NULL,
+    tipo VARCHAR(1) NOT NULL,
+    monto numeric(12,2) NOT NULL,
+    descripcion VARCHAR(255),
+
+    CONSTRAINT fk_transaccion_usuario FOREIGN KEY (dni_usuario)
+        REFERENCES usuario(dni)
+        ON DELETE CASCADE
+        ON UPDATE CASCADE,
+
+    CONSTRAINT fk_transaccion_grupo FOREIGN KEY (id_grupo)
+        REFERENCES grupo(id)
+        ON DELETE SET NULL
+        ON UPDATE CASCADE,
+
+    CONSTRAINT chk_tipo CHECK (tipo IN ('G', 'I')),
+    CONSTRAINT chk_monto CHECK (monto > 0)
+);
+
+CREATE TABLE pertenece(
+    dni_usuario int NOT NULL,
+    id_grupo int NOT NULL,
+
+    CONSTRAINT pk_pertenece PRIMARY KEY(dni_usuario, id_grupo),
+    CONSTRAINT fk_pertenece_usuario FOREIGN KEY (dni_usuario)
+        REFERENCES usuario (dni)
+        ON DELETE CASCADE
+        ON UPDATE CASCADE,
+
+    CONSTRAINT fk_pertenece_grupo FOREIGN KEY (id_grupo)
+        REFERENCES grupo(id)
+        ON DELETE CASCADE
+        ON UPDATE CASCADE
+
+);
+
