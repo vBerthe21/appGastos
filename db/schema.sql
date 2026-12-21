@@ -117,3 +117,18 @@ SELECT dni, nombre, apellido, dinero, piso, CASE WHEN
     END
 as estado_piso
 FROM usuario;
+
+CREATE OR REPLACE VIEW vista_tope_usuario AS
+SELECT dni, nombre, apellido, dinero, monto_tope, fecha_inicio_tope, fecha_fin_tope, COALESCE(SUM(t.monto), 0) AS gastado, CASE WHEN 
+    monto_tope IS NULL THEN 'Sin tope'
+    WHEN CURRENT_DATE > fecha_fin_tope THEN 'Tope vencido'
+    WHEN CURRENT_DATE < fecha_inicio_tope THEN 'Tope no iniciado'
+    WHEN SUM(t.monto) >= monto_tope THEN 'Tope superado'
+    WHEN SUM(t.monto) >= monto_tope * 0.8 THEN 'Cerca del tope'
+    WHEN COALESCE(SUM(t.monto), 0) = 0 THEN 'Sin gastos'
+    ELSE 'OK'
+    END
+as estado_tope
+FROM usuario
+LEFT JOIN transaccion t ON usuario.dni = t.dni_usuario AND t.fecha BETWEEN fecha_inicio_tope AND fecha_fin_tope AND t.tipo = 'G'
+GROUP BY usuario.dni;
