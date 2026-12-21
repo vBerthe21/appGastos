@@ -87,3 +87,23 @@ CREATE OR REPLACE TRIGGER tr_actualizar_dinero_transaccion
 AFTER INSERT OR UPDATE OR DELETE ON transaccion
 FOR EACH ROW
 EXECUTE FUNCTION fn_actualizar_dinero_transaccion();
+
+CREATE OR REPLACE FUNCTION fn_revisar_grupo()
+RETURNS TRIGGER AS $$
+BEGIN
+    IF (NEW.id_grupo IS NOT NULL) THEN
+        IF NOT EXISTS(
+            SELECT 1 FROM pertenece
+            WHERE dni_usuario = NEW.dni_usuario AND id_grupo = NEW.id_grupo
+        ) THEN
+            RAISE EXCEPTION 'El usuario % no pertenece al grupo %', NEW.dni_usuario, NEW.id_grupo;
+        END IF;
+    END IF;
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE OR REPLACE TRIGGER tr_revisar_grupo
+BEFORE INSERT OR UPDATE ON transaccion
+FOR EACH ROW
+EXECUTE FUNCTION fn_revisar_grupo();

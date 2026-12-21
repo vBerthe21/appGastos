@@ -18,14 +18,12 @@ UPDATE usuario SET fecha_fin_tope= '2026-12-20' where dni= 22222;
 INSERT INTO transaccion(dni_usuario, id_grupo, fecha, tipo, monto, descripcion) VALUES
     (22222, 5, '2026-12-22', 'G', 10000, 'supermercado');
 
--- Error en roles de grupo, el usuario 22222 no es miembro del grupo amigos.
--- De momento pasa sin error porque no está el trigger de control, pero mas adelante si va a dar error.
+-- Error en roles de grupo, el usuario 22222 no es miembro del grupo amigos: "El usuario 22222 no pertenece al grupo 2".
 BEGIN;
     INSERT INTO grupo(nombre) VALUES ('amigos');
     SELECT * FROM grupo;
     INSERT INTO transaccion(dni_usuario, id_grupo, fecha, tipo, monto, descripcion) VALUES
         (22222, (SELECT id FROM grupo WHERE nombre= 'amigos'), '2026-12-22', 'G', 10000, 'supermercado');
-    SELECT * FROM transaccion;
 ROLLBACK;
 
 SELECT * FROM grupo;

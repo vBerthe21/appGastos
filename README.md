@@ -41,6 +41,7 @@ Entendiendo Cuenta como la cuenta que uno tiene en el banco, quizás no cabe en 
 ### Transacciones en grupos
 
 - Para poder anotar un gasto en un grupo, la persona tiene que estar en ese grupo. Es algo a chequear sobre el tema de roles y cómo se hacen al momento de crear los grupos.
+Resuelto, es controlado por un trigger.
 
 ### Tope y piso
 
@@ -84,7 +85,14 @@ El esquema completo está en [`db/schema.sql`](db/schema.sql).
 - Monto mayor a 0.
 - Las tres columnas del tope: todas cargadas o todas vacías.
 - `fecha_inicio_tope <= fecha_fin_tope`.
-- Transacción con grupo solo si el usuario pertenece a ese grupo (trigger, pendiente).
+- Transacción con grupo solo si el usuario pertenece a ese grupo.
+
+
+## Triggers
+- De dinero: Se dispara con operaciones AFTER INSERT, DELETE y UPDATE. Un ejemplo es si un gasto de Juan cambia y ahora es de Ana, lo que
+se hace es sumarle el dinero a Juan y se le resta a Ana.
+- De pertenencia a grupo: BEFORE INSERT OR UPDATE. La idea es que si un usuario quiere hacer una transacción en un grupo, DEBE estar en
+ese grupo. Es before porque quiero que salte el error antes de que se haga la inserción.
 
 ---
 
@@ -95,7 +103,7 @@ El archivo [`db/seed.sql`](db/seed.sql) carga:
 - Dos usuarios, uno con tope y piso, otro sin.
 - Un grupo "Casa" con los dos como miembros.
 - Transacciones de los dos: ingresos, gastos personales y gastos de la casa.
-- El dinero de cada usuario coherente con sus transacciones.
+- El dinero de cada usuario se controla mediante triggers, asique siempre es coherente.
 
 Para cargarlo, desde la carpeta del proyecto:
 
