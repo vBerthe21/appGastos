@@ -59,3 +59,19 @@ CREATE TABLE pertenece(
 
 );
 
+CREATE OR REPLACE FUNCTION fn_actualizar_dinero_usuario()
+RETURNS TRIGGER AS $$
+BEGIN
+    IF (NEW.tipo = 'I') THEN
+        UPDATE usuario SET dinero = dinero + NEW.monto WHERE dni = NEW.dni_usuario;
+    ELSIF (NEW.tipo = 'G') THEN
+        UPDATE usuario SET dinero = dinero - NEW.monto WHERE dni= NEW.dni_usuario;
+    END IF;
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE OR REPLACE TRIGGER tr_actualizar_dinero_usuario
+AFTER INSERT ON transaccion
+FOR EACH ROW
+EXECUTE FUNCTION fn_actualizar_dinero_usuario();
