@@ -107,3 +107,13 @@ CREATE OR REPLACE TRIGGER tr_revisar_grupo
 BEFORE INSERT OR UPDATE ON transaccion
 FOR EACH ROW
 EXECUTE FUNCTION fn_revisar_grupo();
+
+CREATE OR REPLACE VIEW vista_piso_usuario AS
+SELECT dni, nombre, apellido, dinero, piso, CASE WHEN 
+    piso IS NULL THEN 'Sin piso'
+    WHEN dinero < piso THEN 'Piso superado'
+    WHEN dinero < piso * 1.5 THEN 'Cerca del piso'
+    ELSE 'OK'
+    END
+as estado_piso
+FROM usuario;
