@@ -59,19 +59,31 @@ CREATE TABLE pertenece(
 
 );
 
-CREATE OR REPLACE FUNCTION fn_actualizar_dinero_usuario()
+CREATE OR REPLACE FUNCTION fn_actualizar_dinero_transaccion()
 RETURNS TRIGGER AS $$
 BEGIN
-    IF (NEW.tipo = 'I') THEN
-        UPDATE usuario SET dinero = dinero + NEW.monto WHERE dni = NEW.dni_usuario;
-    ELSIF (NEW.tipo = 'G') THEN
-        UPDATE usuario SET dinero = dinero - NEW.monto WHERE dni= NEW.dni_usuario;
+
+    IF (TG_OP = 'DELETE' OR TG_OP = 'UPDATE') THEN
+        IF (OLD.tipo = 'I') THEN
+            UPDATE usuario SET dinero = dinero - OLD.monto WHERE dni = OLD.dni_usuario;
+        ELSIF (OLD.tipo = 'G') THEN
+            UPDATE usuario SET dinero = dinero + OLD.monto WHERE dni= OLD.dni_usuario;
+        END IF;
     END IF;
-    RETURN NEW;
+
+    IF (TG_OP = 'INSERT' OR TG_OP = 'UPDATE') THEN
+        IF (NEW.tipo = 'I') THEN
+            UPDATE usuario SET dinero = dinero + NEW.monto WHERE dni = NEW.dni_usuario;
+        ELSIF (NEW.tipo = 'G') THEN
+            UPDATE usuario SET dinero = dinero - NEW.monto WHERE dni= NEW.dni_usuario;
+        END IF;
+    END IF;
+
+    RETURN NULL;
 END;
 $$ LANGUAGE plpgsql;
 
-CREATE OR REPLACE TRIGGER tr_actualizar_dinero_usuario
-AFTER INSERT ON transaccion
+CREATE OR REPLACE TRIGGER tr_actualizar_dinero_transaccion
+AFTER INSERT OR UPDATE OR DELETE ON transaccion
 FOR EACH ROW
-EXECUTE FUNCTION fn_actualizar_dinero_usuario();
+EXECUTE FUNCTION fn_actualizar_dinero_transaccion();
