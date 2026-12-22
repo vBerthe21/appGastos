@@ -10,6 +10,12 @@ services:
     volumes:
       - ./db/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql
       - datos:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "localhost", "-U", "appgastos", "-d", "appgastos"]
+      interval: 2s
+      timeout: 5s
+      retries: 15
+
 
 volumes:
   datos:

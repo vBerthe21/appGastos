@@ -1,0 +1,20 @@
+.PHONY: db db-down db-reset seed psql control
+
+db:
+	docker compose up -d --wait
+
+db-down:
+	docker compose down
+
+db-reset:
+	docker compose down -v
+	docker compose up -d --wait
+
+seed:
+	docker compose exec -T db psql -U appgastos -d appgastos < db/seed.sql
+
+psql:
+	docker compose exec db psql -U appgastos -d appgastos
+
+control:
+	docker compose exec -T db psql -U appgastos -d appgastos < db/control.sql
