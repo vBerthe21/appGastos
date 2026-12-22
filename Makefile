@@ -1,4 +1,4 @@
-.PHONY: db db-down db-reset seed psql control
+.PHONY: db db-down db-reset seed psql control sqlc run
 
 db:
 	docker compose up -d --wait
@@ -18,3 +18,9 @@ psql:
 
 control:
 	docker compose exec -T db psql -U appgastos -d appgastos < db/control.sql
+
+sqlc:
+	sqlc generate
+
+run:
+	go run ./cmd/app
