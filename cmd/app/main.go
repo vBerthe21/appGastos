@@ -28,7 +28,7 @@ func main() {
 	mux := http.NewServeMux()
 
 	mux.HandleFunc("GET /grupos/{id}/transacciones", h.ListarTransaccionesGrupo)
-
+	mux.HandleFunc("GET /usuarios/{dni}/transacciones", h.ListarTransaccionesUsuario)
 	log.Fatal(http.ListenAndServe(":8080", mux))
 
 }
