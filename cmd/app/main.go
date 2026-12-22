@@ -2,12 +2,13 @@ package main
 
 import (
 	"context"
-	"fmt"
 	"log"
+	"net/http"
 
-	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/vBerthe21/appGastos/internal/db"
+	"github.com/vBerthe21/appGastos/internal/service"
+	"github.com/vBerthe21/appGastos/internal/web"
 )
 
 func main() {
@@ -18,26 +19,16 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-
 	defer pool.Close()
+
 	queries := db.New(pool)
+	svc := service.New(queries)
+	h := web.NewHandler(svc)
 
-	filas, err := queries.ListarTransaccionesPorGrupo(ctx, pgtype.Int4{Int32: 1, Valid: true})
-	if err != nil {
-		log.Fatal(err)
-	}
+	mux := http.NewServeMux()
 
-	for _, f := range filas {
-		monto, err := f.Monto.Float64Value()
-		if err != nil {
-			log.Fatal(err)
-		}
-		fmt.Printf("%d | %s | %s %s | %s | %.2f | %s\n",
-			f.ID,
-			f.Fecha.Time.Format("02/01/2006"),
-			f.Nombre, f.Apellido,
-			f.Tipo,
-			monto.Float64,
-			f.Descripcion.String)
-	}
+	mux.HandleFunc("GET /grupos/{id}/transacciones", h.ListarTransaccionesGrupo)
+
+	log.Fatal(http.ListenAndServe(":8080", mux))
+
 }
