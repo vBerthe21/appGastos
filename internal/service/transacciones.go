@@ -2,6 +2,10 @@ package service
 
 import (
 	"context"
+	"errors"
+	"fmt"
+	"strconv"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgtype"
@@ -35,6 +39,8 @@ type Service struct {
 func New(q *db.Queries) *Service {
 	return &Service{q: q}
 }
+
+var ErrValidacion = errors.New("dato invalido")
 
 func (s *Service) ListarPorGrupo(ctx context.Context, idGrupo int32) ([]Transaccion, error) {
 	filas, err := s.q.ListarTransaccionesPorGrupo(ctx, pgtype.Int4{Int32: idGrupo, Valid: true})
@@ -87,6 +93,10 @@ func (s *Service) ListarPorUsuario(ctx context.Context, dniUsuario int32) ([]Tra
 }
 
 func (s *Service) CrearTransaccion(ctx context.Context, n NuevaTransaccion) (int32, error) {
+	validMonto, err := strconv.ParseFloat(n.Monto, 64)
+	if validMonto <= 0 || err != nil {
+		return 0, fmt.Errorf("%w: el monto tiene que ser mayor a 0", ErrValidacion)
+	}
 	var monto pgtype.Numeric
 	if err := monto.Scan(n.Monto); err != nil {
 		return 0, err
@@ -94,6 +104,10 @@ func (s *Service) CrearTransaccion(ctx context.Context, n NuevaTransaccion) (int
 	var idGrupo pgtype.Int4
 	if n.IDGrupo != nil {
 		idGrupo = pgtype.Int4{Int32: *n.IDGrupo, Valid: true}
+	}
+	n.Tipo = strings.ToUpper(n.Tipo)
+	if n.Tipo != "G" && n.Tipo != "I" {
+		return 0, fmt.Errorf("%w: el tipo tiene que ser G o I", ErrValidacion)
 	}
 
 	id, err := s.q.CrearTransaccion(ctx, db.CrearTransaccionParams{

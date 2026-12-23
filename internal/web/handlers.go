@@ -1,6 +1,7 @@
 package web
 
 import (
+	"errors"
 	"fmt"
 	"log"
 	"net/http"
@@ -104,6 +105,10 @@ func (h *Handler) CrearTransaccion(w http.ResponseWriter, r *http.Request) {
 		Descripcion: r.FormValue("descripcion"),
 	})
 	if err != nil {
+		if errors.Is(err, service.ErrValidacion) {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
 		log.Println(err)
 		http.Error(w, "Error al crear la transacción", http.StatusInternalServerError)
 		return
