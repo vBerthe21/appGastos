@@ -15,3 +15,6 @@ ORDER BY t.fecha DESC, t.id DESC;
 
 -- name: CrearTransaccion :one
 INSERT INTO transaccion (dni_usuario, id_grupo, fecha, tipo, monto, descripcion) VALUES ($1, $2, $3, $4, $5, $6) RETURNING id;
+
+-- name: BorrarTransaccion :execrows
+DELETE FROM transaccion WHERE id = $1;

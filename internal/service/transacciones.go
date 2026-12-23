@@ -41,6 +41,7 @@ func New(q *db.Queries) *Service {
 }
 
 var ErrValidacion = errors.New("dato invalido")
+var ErrNoExiste = errors.New("no existe")
 
 func (s *Service) ListarPorGrupo(ctx context.Context, idGrupo int32) ([]Transaccion, error) {
 	filas, err := s.q.ListarTransaccionesPorGrupo(ctx, pgtype.Int4{Int32: idGrupo, Valid: true})
@@ -122,4 +123,15 @@ func (s *Service) CrearTransaccion(ctx context.Context, n NuevaTransaccion) (int
 		return 0, err
 	}
 	return id, nil
+}
+
+func (s *Service) BorrarTransaccion(ctx context.Context, id int32) error {
+	filas, err := s.q.BorrarTransaccion(ctx, id)
+	if err != nil {
+		return err
+	}
+	if filas == 0 {
+		return fmt.Errorf("%w: transaccion %d", ErrNoExiste, id)
+	}
+	return nil
 }

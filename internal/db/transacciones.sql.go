@@ -11,6 +11,18 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const borrarTransaccion = `-- name: BorrarTransaccion :execrows
+DELETE FROM transaccion WHERE id = $1
+`
+
+func (q *Queries) BorrarTransaccion(ctx context.Context, id int32) (int64, error) {
+	result, err := q.db.Exec(ctx, borrarTransaccion, id)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const crearTransaccion = `-- name: CrearTransaccion :one
 INSERT INTO transaccion (dni_usuario, id_grupo, fecha, tipo, monto, descripcion) VALUES ($1, $2, $3, $4, $5, $6) RETURNING id
 `

@@ -117,3 +117,24 @@ func (h *Handler) CrearTransaccion(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusCreated)
 	fmt.Fprintf(w, "Transacción creada con id %d\n", id)
 }
+
+func (h *Handler) BorrarTransaccion(w http.ResponseWriter, r *http.Request) {
+	id := r.PathValue("id")
+	idInt, err := strconv.ParseInt(id, 10, 32)
+	if err != nil {
+		http.Error(w, "ID inválido", http.StatusBadRequest)
+		return
+	}
+	err = h.svc.BorrarTransaccion(r.Context(), int32(idInt))
+
+	if err != nil {
+		if errors.Is(err, service.ErrNoExiste) {
+			http.Error(w, err.Error(), http.StatusNotFound)
+			return
+		}
+		log.Println(err)
+		http.Error(w, "Error al borrar la transacción", http.StatusInternalServerError)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
