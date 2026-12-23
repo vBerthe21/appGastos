@@ -5,6 +5,7 @@ import (
 	"log"
 	"net/http"
 	"strconv"
+	"time"
 
 	"github.com/vBerthe21/appGastos/internal/service"
 )
@@ -68,4 +69,46 @@ func (h *Handler) ListarTransaccionesUsuario(w http.ResponseWriter, r *http.Requ
 			t.Descripcion,
 			t.Grupo)
 	}
+}
+
+func (h *Handler) CrearTransaccion(w http.ResponseWriter, r *http.Request) {
+	dni, err := strconv.ParseInt(r.FormValue("dni"), 10, 32)
+	if err != nil {
+		http.Error(w, "DNI inválido", http.StatusBadRequest)
+		return
+	}
+
+	var idGrupo *int32
+	if grupoTexto := r.FormValue("grupo"); grupoTexto != "" {
+		grupo, err := strconv.ParseInt(grupoTexto, 10, 32)
+		if err != nil {
+			http.Error(w, "Grupo inválido", http.StatusBadRequest)
+			return
+		}
+		g := int32(grupo)
+		idGrupo = &g
+	}
+
+	fecha, err := time.Parse("2006-01-02", r.FormValue("fecha"))
+	if err != nil {
+		http.Error(w, "Fecha inválida", http.StatusBadRequest)
+		return
+	}
+
+	id, err := h.svc.CrearTransaccion(r.Context(), service.NuevaTransaccion{
+		DniUsuario:  int32(dni),
+		IDGrupo:     idGrupo,
+		Fecha:       fecha,
+		Tipo:        r.FormValue("tipo"),
+		Monto:       r.FormValue("monto"),
+		Descripcion: r.FormValue("descripcion"),
+	})
+	if err != nil {
+		log.Println(err)
+		http.Error(w, "Error al crear la transacción", http.StatusInternalServerError)
+		return
+	}
+
+	w.WriteHeader(http.StatusCreated)
+	fmt.Fprintf(w, "Transacción creada con id %d\n", id)
 }

@@ -12,3 +12,6 @@ JOIN usuario u ON t.dni_usuario = u.dni
 LEFT JOIN grupo g ON t.id_grupo = g.id
 WHERE t.dni_usuario = $1
 ORDER BY t.fecha DESC, t.id DESC;
+
+-- name: CrearTransaccion :one
+INSERT INTO transaccion (dni_usuario, id_grupo, fecha, tipo, monto, descripcion) VALUES ($1, $2, $3, $4, $5, $6) RETURNING id;

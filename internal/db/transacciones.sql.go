@@ -11,6 +11,33 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const crearTransaccion = `-- name: CrearTransaccion :one
+INSERT INTO transaccion (dni_usuario, id_grupo, fecha, tipo, monto, descripcion) VALUES ($1, $2, $3, $4, $5, $6) RETURNING id
+`
+
+type CrearTransaccionParams struct {
+	DniUsuario  int32
+	IDGrupo     pgtype.Int4
+	Fecha       pgtype.Date
+	Tipo        string
+	Monto       pgtype.Numeric
+	Descripcion pgtype.Text
+}
+
+func (q *Queries) CrearTransaccion(ctx context.Context, arg CrearTransaccionParams) (int32, error) {
+	row := q.db.QueryRow(ctx, crearTransaccion,
+		arg.DniUsuario,
+		arg.IDGrupo,
+		arg.Fecha,
+		arg.Tipo,
+		arg.Monto,
+		arg.Descripcion,
+	)
+	var id int32
+	err := row.Scan(&id)
+	return id, err
+}
+
 const listarTransaccionesPorGrupo = `-- name: ListarTransaccionesPorGrupo :many
 SELECT u.nombre, u.apellido, t.id, t.fecha, t.monto, t.tipo, t.descripcion
 FROM transaccion t

@@ -8,6 +8,15 @@ import (
 	"github.com/vBerthe21/appGastos/internal/db"
 )
 
+type NuevaTransaccion struct {
+	DniUsuario  int32
+	IDGrupo     *int32
+	Fecha       time.Time
+	Tipo        string
+	Monto       string
+	Descripcion string
+}
+
 type Transaccion struct {
 	Nombre      string
 	Apellido    string
@@ -75,4 +84,28 @@ func (s *Service) ListarPorUsuario(ctx context.Context, dniUsuario int32) ([]Tra
 		})
 	}
 	return transacciones, nil
+}
+
+func (s *Service) CrearTransaccion(ctx context.Context, n NuevaTransaccion) (int32, error) {
+	var monto pgtype.Numeric
+	if err := monto.Scan(n.Monto); err != nil {
+		return 0, err
+	}
+	var idGrupo pgtype.Int4
+	if n.IDGrupo != nil {
+		idGrupo = pgtype.Int4{Int32: *n.IDGrupo, Valid: true}
+	}
+
+	id, err := s.q.CrearTransaccion(ctx, db.CrearTransaccionParams{
+		DniUsuario:  n.DniUsuario,
+		IDGrupo:     idGrupo,
+		Fecha:       pgtype.Date{Time: n.Fecha, Valid: true},
+		Tipo:        n.Tipo,
+		Monto:       monto,
+		Descripcion: pgtype.Text{String: n.Descripcion, Valid: n.Descripcion != ""},
+	})
+	if err != nil {
+		return 0, err
+	}
+	return id, nil
 }
