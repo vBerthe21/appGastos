@@ -50,6 +50,37 @@ func (q *Queries) CrearTransaccion(ctx context.Context, arg CrearTransaccionPara
 	return id, err
 }
 
+const editarTransaccion = `-- name: EditarTransaccion :execrows
+UPDATE transaccion SET dni_usuario = $2, id_grupo = $3, fecha = $4, tipo = $5, monto = $6, descripcion = $7 
+    WHERE id = $1
+`
+
+type EditarTransaccionParams struct {
+	ID          int32
+	DniUsuario  int32
+	IDGrupo     pgtype.Int4
+	Fecha       pgtype.Date
+	Tipo        string
+	Monto       pgtype.Numeric
+	Descripcion pgtype.Text
+}
+
+func (q *Queries) EditarTransaccion(ctx context.Context, arg EditarTransaccionParams) (int64, error) {
+	result, err := q.db.Exec(ctx, editarTransaccion,
+		arg.ID,
+		arg.DniUsuario,
+		arg.IDGrupo,
+		arg.Fecha,
+		arg.Tipo,
+		arg.Monto,
+		arg.Descripcion,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const listarTransaccionesPorGrupo = `-- name: ListarTransaccionesPorGrupo :many
 SELECT u.nombre, u.apellido, t.id, t.fecha, t.monto, t.tipo, t.descripcion
 FROM transaccion t

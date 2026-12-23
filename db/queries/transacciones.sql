@@ -18,3 +18,7 @@ INSERT INTO transaccion (dni_usuario, id_grupo, fecha, tipo, monto, descripcion)
 
 -- name: BorrarTransaccion :execrows
 DELETE FROM transaccion WHERE id = $1;
+
+-- name: EditarTransaccion :execrows
+UPDATE transaccion SET dni_usuario = $2, id_grupo = $3, fecha = $4, tipo = $5, monto = $6, descripcion = $7 
+    WHERE id = $1;

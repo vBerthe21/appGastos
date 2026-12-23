@@ -43,6 +43,34 @@ func New(q *db.Queries) *Service {
 var ErrValidacion = errors.New("dato invalido")
 var ErrNoExiste = errors.New("no existe")
 
+func validarYConvertir(n NuevaTransaccion) (db.CrearTransaccionParams, error) {
+	validMonto, err := strconv.ParseFloat(n.Monto, 64)
+	if validMonto <= 0 || err != nil {
+		return db.CrearTransaccionParams{}, fmt.Errorf("%w: el monto tiene que ser mayor a 0", ErrValidacion)
+	}
+	var monto pgtype.Numeric
+	if err := monto.Scan(n.Monto); err != nil {
+		return db.CrearTransaccionParams{}, fmt.Errorf("%w: el monto tiene que ser mayor a 0", ErrValidacion)
+	}
+	var idGrupo pgtype.Int4
+	if n.IDGrupo != nil {
+		idGrupo = pgtype.Int4{Int32: *n.IDGrupo, Valid: true}
+	}
+	n.Tipo = strings.ToUpper(n.Tipo)
+	if n.Tipo != "G" && n.Tipo != "I" {
+		return db.CrearTransaccionParams{}, fmt.Errorf("%w: el tipo tiene que ser G o I", ErrValidacion)
+	}
+
+	return db.CrearTransaccionParams{
+		DniUsuario:  n.DniUsuario,
+		IDGrupo:     idGrupo,
+		Fecha:       pgtype.Date{Time: n.Fecha, Valid: true},
+		Tipo:        n.Tipo,
+		Monto:       monto,
+		Descripcion: pgtype.Text{String: n.Descripcion, Valid: n.Descripcion != ""},
+	}, nil
+}
+
 func (s *Service) ListarPorGrupo(ctx context.Context, idGrupo int32) ([]Transaccion, error) {
 	filas, err := s.q.ListarTransaccionesPorGrupo(ctx, pgtype.Int4{Int32: idGrupo, Valid: true})
 	if err != nil {
@@ -94,35 +122,11 @@ func (s *Service) ListarPorUsuario(ctx context.Context, dniUsuario int32) ([]Tra
 }
 
 func (s *Service) CrearTransaccion(ctx context.Context, n NuevaTransaccion) (int32, error) {
-	validMonto, err := strconv.ParseFloat(n.Monto, 64)
-	if validMonto <= 0 || err != nil {
-		return 0, fmt.Errorf("%w: el monto tiene que ser mayor a 0", ErrValidacion)
-	}
-	var monto pgtype.Numeric
-	if err := monto.Scan(n.Monto); err != nil {
-		return 0, err
-	}
-	var idGrupo pgtype.Int4
-	if n.IDGrupo != nil {
-		idGrupo = pgtype.Int4{Int32: *n.IDGrupo, Valid: true}
-	}
-	n.Tipo = strings.ToUpper(n.Tipo)
-	if n.Tipo != "G" && n.Tipo != "I" {
-		return 0, fmt.Errorf("%w: el tipo tiene que ser G o I", ErrValidacion)
-	}
-
-	id, err := s.q.CrearTransaccion(ctx, db.CrearTransaccionParams{
-		DniUsuario:  n.DniUsuario,
-		IDGrupo:     idGrupo,
-		Fecha:       pgtype.Date{Time: n.Fecha, Valid: true},
-		Tipo:        n.Tipo,
-		Monto:       monto,
-		Descripcion: pgtype.Text{String: n.Descripcion, Valid: n.Descripcion != ""},
-	})
+	params, err := validarYConvertir(n)
 	if err != nil {
 		return 0, err
 	}
-	return id, nil
+	return s.q.CrearTransaccion(ctx, params)
 }
 
 func (s *Service) BorrarTransaccion(ctx context.Context, id int32) error {
@@ -134,4 +138,28 @@ func (s *Service) BorrarTransaccion(ctx context.Context, id int32) error {
 		return fmt.Errorf("%w: transaccion %d", ErrNoExiste, id)
 	}
 	return nil
+}
+
+func (s *Service) EditarTransaccion(ctx context.Context, id int32, n NuevaTransaccion) error {
+	params, err := validarYConvertir(n)
+	if err != nil {
+		return err
+	}
+	filas, err := s.q.EditarTransaccion(ctx, db.EditarTransaccionParams{
+		ID:          id,
+		DniUsuario:  params.DniUsuario,
+		IDGrupo:     params.IDGrupo,
+		Fecha:       params.Fecha,
+		Tipo:        params.Tipo,
+		Monto:       params.Monto,
+		Descripcion: params.Descripcion,
+	})
+	if err != nil {
+		return err
+	}
+	if filas == 0 {
+		return fmt.Errorf("%w: transaccion %d", ErrNoExiste, id)
+	}
+	return nil
+
 }

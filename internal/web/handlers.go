@@ -19,6 +19,37 @@ func NewHandler(svc *service.Service) *Handler {
 	return &Handler{svc: svc}
 }
 
+func leerFormulario(r *http.Request) (service.NuevaTransaccion, error) {
+	dni, err := strconv.ParseInt(r.FormValue("dni"), 10, 32)
+	if err != nil {
+		return service.NuevaTransaccion{}, errors.New("DNI inválido")
+	}
+
+	var idGrupo *int32
+	if grupoTexto := r.FormValue("grupo"); grupoTexto != "" {
+		grupo, err := strconv.ParseInt(grupoTexto, 10, 32)
+		if err != nil {
+			return service.NuevaTransaccion{}, errors.New("grupo inválido")
+		}
+		g := int32(grupo)
+		idGrupo = &g
+	}
+
+	fecha, err := time.Parse("2006-01-02", r.FormValue("fecha"))
+	if err != nil {
+		return service.NuevaTransaccion{}, errors.New("fecha inválida, usar AAAA-MM-DD")
+	}
+
+	return service.NuevaTransaccion{
+		DniUsuario:  int32(dni),
+		IDGrupo:     idGrupo,
+		Fecha:       fecha,
+		Tipo:        r.FormValue("tipo"),
+		Monto:       r.FormValue("monto"),
+		Descripcion: r.FormValue("descripcion"),
+	}, nil
+}
+
 func (h *Handler) ListarTransaccionesGrupo(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("id")
 	idInt, err := strconv.ParseInt(id, 10, 32)
@@ -73,37 +104,13 @@ func (h *Handler) ListarTransaccionesUsuario(w http.ResponseWriter, r *http.Requ
 }
 
 func (h *Handler) CrearTransaccion(w http.ResponseWriter, r *http.Request) {
-	dni, err := strconv.ParseInt(r.FormValue("dni"), 10, 32)
+	n, err := leerFormulario(r)
 	if err != nil {
-		http.Error(w, "DNI inválido", http.StatusBadRequest)
+		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
 
-	var idGrupo *int32
-	if grupoTexto := r.FormValue("grupo"); grupoTexto != "" {
-		grupo, err := strconv.ParseInt(grupoTexto, 10, 32)
-		if err != nil {
-			http.Error(w, "Grupo inválido", http.StatusBadRequest)
-			return
-		}
-		g := int32(grupo)
-		idGrupo = &g
-	}
-
-	fecha, err := time.Parse("2006-01-02", r.FormValue("fecha"))
-	if err != nil {
-		http.Error(w, "Fecha inválida", http.StatusBadRequest)
-		return
-	}
-
-	id, err := h.svc.CrearTransaccion(r.Context(), service.NuevaTransaccion{
-		DniUsuario:  int32(dni),
-		IDGrupo:     idGrupo,
-		Fecha:       fecha,
-		Tipo:        r.FormValue("tipo"),
-		Monto:       r.FormValue("monto"),
-		Descripcion: r.FormValue("descripcion"),
-	})
+	id, err := h.svc.CrearTransaccion(r.Context(), n)
 	if err != nil {
 		if errors.Is(err, service.ErrValidacion) {
 			http.Error(w, err.Error(), http.StatusBadRequest)
@@ -136,5 +143,36 @@ func (h *Handler) BorrarTransaccion(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Error al borrar la transacción", http.StatusInternalServerError)
 		return
 	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (h *Handler) EditarTransaccion(w http.ResponseWriter, r *http.Request) {
+	id, err := strconv.ParseInt(r.PathValue("id"), 10, 32)
+	if err != nil {
+		http.Error(w, "ID inválido", http.StatusBadRequest)
+		return
+	}
+
+	n, err := leerFormulario(r)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+
+	err = h.svc.EditarTransaccion(r.Context(), int32(id), n)
+	if err != nil {
+		if errors.Is(err, service.ErrValidacion) {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
+		if errors.Is(err, service.ErrNoExiste) {
+			http.Error(w, err.Error(), http.StatusNotFound)
+			return
+		}
+		log.Println(err)
+		http.Error(w, "Error al editar la transacción", http.StatusInternalServerError)
+		return
+	}
+
 	w.WriteHeader(http.StatusNoContent)
 }
