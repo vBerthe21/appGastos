@@ -209,3 +209,27 @@ func (h *Handler) EstadoUsuario(w http.ResponseWriter, r *http.Request) {
 		fmt.Fprintf(w, "tope: %s\n", e.EstadoTope)
 	}
 }
+
+func (h *Handler) ListarGrupos(w http.ResponseWriter, r *http.Request) {
+	dni, err := strconv.ParseInt(r.PathValue("dni"), 10, 32)
+	if err != nil {
+		http.Error(w, "DNI inválido", http.StatusBadRequest)
+		return
+	}
+
+	grupos, err := h.svc.ListarGrupos(r.Context(), int32(dni))
+	if err != nil {
+		log.Println(err)
+		http.Error(w, "Error al listar los grupos", http.StatusInternalServerError)
+		return
+	}
+
+	if len(grupos) == 0 {
+		fmt.Fprintln(w, "No estás en ningún grupo")
+		return
+	}
+	for _, g := range grupos {
+		fmt.Fprintf(w, "%d | %s | gastado este mes: %.2f | vos: %.2f\n",
+			g.ID, g.Nombre, g.GastadoMes, g.AporteUsuario)
+	}
+}

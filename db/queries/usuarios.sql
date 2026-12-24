@@ -3,3 +3,16 @@ SELECT p.dni, p.nombre, p.apellido, p.dinero, p.piso, p.estado_piso, t.monto_top
 FROM vista_piso_usuario p
 JOIN vista_tope_usuario t ON p.dni = t.dni
 WHERE p.dni = $1;
+
+-- name: ListarGruposDeUsuario :many
+SELECT g.id, g.nombre,
+  COALESCE(SUM(t.monto), 0)::numeric(12,2) AS gastado_mes,
+  COALESCE(SUM(CASE WHEN t.dni_usuario = $1 THEN t.monto ELSE 0 END), 0)::numeric(12,2) AS aporte_usuario
+FROM pertenece p
+JOIN grupo g ON g.id = p.id_grupo
+LEFT JOIN transaccion t ON t.id_grupo = g.id
+  AND t.tipo = 'G'
+  AND date_trunc('month', t.fecha) = date_trunc('month', CURRENT_DATE)
+WHERE p.dni_usuario = $1
+GROUP BY g.id, g.nombre
+ORDER BY g.nombre;
