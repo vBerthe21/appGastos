@@ -176,3 +176,36 @@ func (h *Handler) EditarTransaccion(w http.ResponseWriter, r *http.Request) {
 
 	w.WriteHeader(http.StatusNoContent)
 }
+
+func (h *Handler) EstadoUsuario(w http.ResponseWriter, r *http.Request) {
+	dni, err := strconv.ParseInt(r.PathValue("dni"), 10, 32)
+	if err != nil {
+		http.Error(w, "DNI inválido", http.StatusBadRequest)
+		return
+	}
+
+	e, err := h.svc.EstadoUsuario(r.Context(), int32(dni))
+	if err != nil {
+		if errors.Is(err, service.ErrNoExiste) {
+			http.Error(w, err.Error(), http.StatusNotFound)
+			return
+		}
+		log.Println(err)
+		http.Error(w, "Error al obtener el estado", http.StatusInternalServerError)
+		return
+	}
+
+	fmt.Fprintf(w, "%s %s | dinero: %.2f\n", e.Nombre, e.Apellido, e.Dinero)
+
+	if e.Piso != nil {
+		fmt.Fprintf(w, "piso: %s (%.2f)\n", e.EstadoPiso, *e.Piso)
+	} else {
+		fmt.Fprintf(w, "piso: %s\n", e.EstadoPiso)
+	}
+
+	if e.MontoTope != nil {
+		fmt.Fprintf(w, "tope: %s (gastado %.2f de %.2f)\n", e.EstadoTope, e.Gastado, *e.MontoTope)
+	} else {
+		fmt.Fprintf(w, "tope: %s\n", e.EstadoTope)
+	}
+}

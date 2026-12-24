@@ -119,7 +119,7 @@ as estado_piso
 FROM usuario;
 
 CREATE OR REPLACE VIEW vista_tope_usuario AS
-SELECT dni, nombre, apellido, dinero, monto_tope, fecha_inicio_tope, fecha_fin_tope, COALESCE(SUM(t.monto), 0) AS gastado, CASE WHEN 
+SELECT dni, nombre, apellido, dinero, monto_tope, fecha_inicio_tope, fecha_fin_tope, COALESCE(SUM(t.monto), 0)::numeric(12,2) AS gastado, CASE WHEN 
     monto_tope IS NULL THEN 'Sin tope'
     WHEN CURRENT_DATE > fecha_fin_tope THEN 'Tope vencido'
     WHEN CURRENT_DATE < fecha_inicio_tope THEN 'Tope no iniciado'

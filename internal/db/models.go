@@ -56,6 +56,6 @@ type VistaTopeUsuario struct {
 	MontoTope       pgtype.Numeric
 	FechaInicioTope pgtype.Date
 	FechaFinTope    pgtype.Date
-	Gastado         interface{}
+	Gastado         pgtype.Numeric
 	EstadoTope      string
 }

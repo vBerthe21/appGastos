@@ -1,4 +1,4 @@
-.PHONY: db db-down db-reset seed psql control sqlc run
+.PHONY: db db-down db-reset seed psql control sqlc run demo
 
 db:
 	docker compose up -d --wait
@@ -24,3 +24,6 @@ sqlc:
 
 run:
 	go run ./cmd/app
+
+demo:
+	go test -v -count=1 ./internal/demo/
