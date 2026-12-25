@@ -1,7 +1,10 @@
 -- name: EstadoUsuario :one
-SELECT p.dni, p.nombre, p.apellido, p.dinero, p.piso, p.estado_piso, t.monto_tope, t.gastado, t.estado_tope
+SELECT p.dni, p.nombre, p.apellido, p.dinero, p.piso, p.estado_piso,
+      t.monto_tope, t.gastado, t.estado_tope,
+      u.fecha_inicio_tope, u.fecha_fin_tope
 FROM vista_piso_usuario p
 JOIN vista_tope_usuario t ON p.dni = t.dni
+JOIN usuario u ON u.dni = p.dni
 WHERE p.dni = $1;
 
 -- name: ListarGruposDeUsuario :many
@@ -29,3 +32,11 @@ LEFT JOIN transaccion t ON t.dni_usuario = u.dni
 WHERE p.id_grupo = $1
 GROUP BY u.dni, u.nombre, u.apellido
 ORDER BY gastado_mes DESC;
+
+-- name: CambiarPiso :execrows
+UPDATE usuario SET piso = $2 WHERE dni = $1;
+
+-- name: CambiarTope :execrows
+UPDATE usuario
+SET monto_tope = $2, fecha_inicio_tope = $3, fecha_fin_tope = $4
+WHERE dni = $1;

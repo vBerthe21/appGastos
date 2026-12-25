@@ -524,3 +524,140 @@ func (h *Handler) Borrar(w http.ResponseWriter, r *http.Request) {
 	}
 	w.Header().Set("HX-Redirect", "/historial")
 }
+
+// GET /ajustes/piso: la tarjeta (la usa "Cancelar")
+func (h *Handler) TarjetaPiso(w http.ResponseWriter, r *http.Request) {
+	const dni = 22222
+	e, err := h.svc.EstadoUsuario(r.Context(), dni)
+	if err != nil {
+		log.Println(err)
+		http.Error(w, "Error al cargar el piso", http.StatusInternalServerError)
+		return
+	}
+	vistas.TarjetaPiso(e.Piso).Render(r.Context(), w)
+}
+
+// GET /ajustes/piso/editar: el formulario, con el piso actual ya escrito
+func (h *Handler) EditarPiso(w http.ResponseWriter, r *http.Request) {
+	const dni = 22222
+	e, err := h.svc.EstadoUsuario(r.Context(), dni)
+	if err != nil {
+		log.Println(err)
+		http.Error(w, "Error al cargar el piso", http.StatusInternalServerError)
+		return
+	}
+	valor := ""
+	if e.Piso != nil {
+		valor = strconv.FormatFloat(*e.Piso, 'f', -1, 64)
+	}
+	vistas.FormPiso(valor, "").Render(r.Context(), w)
+}
+
+// PUT /ajustes/piso: guarda y devuelve la tarjeta actualizada
+func (h *Handler) GuardarPiso(w http.ResponseWriter, r *http.Request) {
+	const dni = 22222
+	valor := r.FormValue("piso")
+	piso, err := strconv.ParseFloat(valor, 64)
+	if err != nil {
+		vistas.FormPiso(valor, "Escribí un número").Render(r.Context(), w)
+		return
+	}
+	err = h.svc.CambiarPiso(r.Context(), dni, &piso)
+	if errors.Is(err, service.ErrValidacion) {
+		vistas.FormPiso(valor, err.Error()).Render(r.Context(), w)
+		return
+	}
+	if err != nil {
+		log.Println(err)
+		vistas.FormPiso(valor, "No se pudo guardar, probá de nuevo").Render(r.Context(), w)
+		return
+	}
+	vistas.TarjetaPiso(&piso).Render(r.Context(), w)
+}
+
+// DELETE /ajustes/piso: lo quita y devuelve la tarjeta vacía
+func (h *Handler) QuitarPiso(w http.ResponseWriter, r *http.Request) {
+	const dni = 22222
+	if err := h.svc.CambiarPiso(r.Context(), dni, nil); err != nil {
+		log.Println(err)
+		http.Error(w, "No se pudo quitar el piso", http.StatusInternalServerError)
+		return
+	}
+	vistas.TarjetaPiso(nil).Render(r.Context(), w)
+}
+
+// GET /ajustes/tope
+func (h *Handler) TarjetaTope(w http.ResponseWriter, r *http.Request) {
+	const dni = 22222
+	e, err := h.svc.EstadoUsuario(r.Context(), dni)
+	if err != nil {
+		log.Println(err)
+		http.Error(w, "Error al cargar el tope", http.StatusInternalServerError)
+		return
+	}
+	vistas.TarjetaTope(e).Render(r.Context(), w)
+}
+
+// GET /ajustes/tope/editar
+func (h *Handler) EditarTope(w http.ResponseWriter, r *http.Request) {
+	const dni = 22222
+	e, err := h.svc.EstadoUsuario(r.Context(), dni)
+	if err != nil {
+		log.Println(err)
+		http.Error(w, "Error al cargar el tope", http.StatusInternalServerError)
+		return
+	}
+	// Si no hay tope: de hoy a dentro de una semana
+	monto := ""
+	inicio := time.Now().Format("2006-01-02")
+	fin := time.Now().AddDate(0, 0, 7).Format("2006-01-02")
+	if e.MontoTope != nil && e.TopeInicio != nil && e.TopeFin != nil {
+		monto = strconv.FormatFloat(*e.MontoTope, 'f', -1, 64)
+		inicio = e.TopeInicio.Format("2006-01-02")
+		fin = e.TopeFin.Format("2006-01-02")
+	}
+	vistas.FormTope(monto, inicio, fin, "").Render(r.Context(), w)
+}
+
+// PUT /ajustes/tope
+func (h *Handler) GuardarTope(w http.ResponseWriter, r *http.Request) {
+	const dni = 22222
+	montoTxt := r.FormValue("monto")
+	inicioTxt := r.FormValue("inicio")
+	finTxt := r.FormValue("fin")
+
+	monto, err := strconv.ParseFloat(montoTxt, 64)
+	if err != nil {
+		vistas.FormTope(montoTxt, inicioTxt, finTxt, "Escribí un número").Render(r.Context(), w)
+		return
+	}
+	inicio, err1 := time.Parse("2006-01-02", inicioTxt)
+	fin, err2 := time.Parse("2006-01-02", finTxt)
+	if err1 != nil || err2 != nil {
+		vistas.FormTope(montoTxt, inicioTxt, finTxt, "Revisá las fechas").Render(r.Context(), w)
+		return
+	}
+
+	err = h.svc.CambiarTope(r.Context(), dni, &service.Tope{Monto: monto, Inicio: inicio, Fin: fin})
+	if errors.Is(err, service.ErrValidacion) {
+		vistas.FormTope(montoTxt, inicioTxt, finTxt, err.Error()).Render(r.Context(), w)
+		return
+	}
+	if err != nil {
+		log.Println(err)
+		vistas.FormTope(montoTxt, inicioTxt, finTxt, "No se pudo guardar, probá de nuevo").Render(r.Context(), w)
+		return
+	}
+	h.TarjetaTope(w, r) // vuelve a leer el estado y dibuja la tarjeta actualizada
+}
+
+// DELETE /ajustes/tope
+func (h *Handler) QuitarTope(w http.ResponseWriter, r *http.Request) {
+	const dni = 22222
+	if err := h.svc.CambiarTope(r.Context(), dni, nil); err != nil {
+		log.Println(err)
+		http.Error(w, "No se pudo quitar el tope", http.StatusInternalServerError)
+		return
+	}
+	h.TarjetaTope(w, r)
+}

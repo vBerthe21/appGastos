@@ -9,7 +9,6 @@ import (
 templ Ajustes(dni int32, e service.Estado) {
 	@Base("Ajustes", "ajustes") {
 		<h1>Ajustes</h1>
-
 		<section class="tarjeta perfil">
 			<span class="avatar">{ iniciales(e.Nombre, e.Apellido) }</span>
 			<div>
@@ -17,35 +16,8 @@ templ Ajustes(dni int32, e service.Estado) {
 				<div class="suave">DNI { strconv.Itoa(int(dni)) }</div>
 			</div>
 		</section>
-
-		<section class="tarjeta ajuste">
-			<div>
-				<div class="ajuste-titulo">
-					Piso:
-					if e.Piso != nil {
-						{ pesos(*e.Piso) }
-					} else {
-						sin definir
-					}
-				</div>
-				<p class="suave">Te avisa cuando tu dinero baja de este monto. No bloquea gastos.</p>
-			</div>
-		</section>
-
-		<section class="tarjeta ajuste">
-			<div>
-				<div class="ajuste-titulo">
-					Tope:
-					if e.MontoTope != nil {
-						{ pesos(*e.MontoTope) }
-					} else {
-						sin definir
-					}
-				</div>
-				<p class="suave">Te avisa cuando tus gastos se acercan a este monto.</p>
-			</div>
-		</section>
-
+		@TarjetaPiso(e.Piso)
+		@TarjetaTope(e)
 		<section class="tarjeta ajuste">
 			<div>
 				<div class="ajuste-titulo">Modo oscuro</div>
@@ -56,7 +28,6 @@ templ Ajustes(dni int32, e service.Estado) {
 				<span></span>
 			</label>
 		</section>
-
 		<section class="tarjeta ajuste">
 			<div>
 				<div class="ajuste-titulo">Bot de Telegram</div>
@@ -65,4 +36,125 @@ templ Ajustes(dni int32, e service.Estado) {
 			<span class="etiqueta etiqueta-neutra">Próximamente</span>
 		</section>
 	}
+}
+
+// ---- Piso ----
+// Patrón "tocar para editar": la tarjeta y el formulario se reemplazan uno al otro.
+// Los botones dicen a dónde pedir (hx-get, hx-delete...) y qué reemplazar con la
+// respuesta (hx-target="closest section": la tarjeta que contiene al botón).
+
+templ TarjetaPiso(piso *float64) {
+	<section class="tarjeta ajuste-bloque">
+		<div class="ajuste-titulo">
+			Piso:
+			if piso != nil {
+				{ pesos(*piso) }
+			} else {
+				sin definir
+			}
+		</div>
+		<p class="suave">Te avisa cuando tu dinero baja de este monto. No bloquea gastos.</p>
+		<div class="acciones">
+			<button class="boton-chico" hx-get="/ajustes/piso/editar" hx-target="closest section" hx-swap="outerHTML">
+				if piso != nil {
+					Cambiar
+				} else {
+					Definir
+				}
+			</button>
+			if piso != nil {
+				<button
+					class="boton-chico boton-chico-peligro"
+					hx-delete="/ajustes/piso"
+					hx-confirm="¿Quitar el piso?"
+					hx-target="closest section"
+					hx-swap="outerHTML"
+				>Quitar</button>
+			}
+		</div>
+	</section>
+}
+
+templ FormPiso(valor string, problema string) {
+	<form class="tarjeta form" hx-put="/ajustes/piso" hx-swap="outerHTML">
+		if problema != "" {
+			<p class="msj msj-error">{ problema }</p>
+		}
+		<label class="campo">
+			<span>Piso</span>
+			<input type="number" name="piso" step="0.01" min="0.01" inputmode="decimal" required autofocus value={ valor }/>
+		</label>
+		<div class="acciones">
+			<button type="submit" class="boton">Guardar</button>
+			<button type="button" class="boton boton-peligro" hx-get="/ajustes/piso" hx-target="closest form" hx-swap="outerHTML">Cancelar</button>
+		</div>
+	</form>
+}
+
+// ---- Tope ----
+
+templ TarjetaTope(e service.Estado) {
+	<section class="tarjeta ajuste-bloque">
+		<div class="ajuste-titulo">
+			Tope:
+			if e.MontoTope != nil {
+				{ pesos(*e.MontoTope) }
+			} else {
+				sin definir
+			}
+		</div>
+		if e.MontoTope != nil && e.TopeInicio != nil && e.TopeFin != nil {
+			<p class="suave">
+				Del { e.TopeInicio.Format("02/01") } al { e.TopeFin.Format("02/01") }
+				<span class={ "etiqueta", claseEstado(e.EstadoTope) }>{ e.EstadoTope }</span>
+			</p>
+		} else {
+			<p class="suave">Cuánto querés gastar como máximo entre dos fechas.</p>
+		}
+		<div class="acciones">
+			<button class="boton-chico" hx-get="/ajustes/tope/editar" hx-target="closest section" hx-swap="outerHTML">
+				if e.MontoTope != nil {
+					Cambiar
+				} else {
+					Definir
+				}
+			</button>
+			if e.MontoTope != nil {
+				<button
+					class="boton-chico boton-chico-peligro"
+					hx-delete="/ajustes/tope"
+					hx-confirm="¿Quitar el tope?"
+					hx-target="closest section"
+					hx-swap="outerHTML"
+				>Quitar</button>
+			}
+		</div>
+	</section>
+}
+
+// monto, inicio y fin van como texto, igual que en DatosForm, para devolver lo escrito si hay error
+templ FormTope(monto string, inicio string, fin string, problema string) {
+	<form class="tarjeta form" hx-put="/ajustes/tope" hx-swap="outerHTML">
+		if problema != "" {
+			<p class="msj msj-error">{ problema }</p>
+		}
+		<label class="campo">
+			<span>Monto máximo</span>
+			<input type="number" name="monto" step="0.01" min="0.01" inputmode="decimal" required autofocus value={ monto }/>
+		</label>
+		<div class="fechas">
+			<label class="campo">
+				<span>Desde</span>
+				<input type="date" name="inicio" required value={ inicio }/>
+			</label>
+			<label class="campo">
+				<span>Hasta</span>
+				<input type="date" name="fin" required value={ fin }/>
+			</label>
+		</div>
+		<div class="acciones">
+			<button type="submit" class="boton">Guardar</button>
+			<button type="button" class="boton boton-peligro" hx-get="/ajustes/tope" hx-target="closest form" hx-swap="outerHTML">Cancelar</button>
+		</div>
+	</form>
 }

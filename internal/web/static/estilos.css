@@ -207,3 +207,16 @@ a.mov { color: inherit; text-decoration: none; }
 .tarjeta.lista { overflow: hidden; } /* que el hover no se salga de las esquinas redondeadas */
 a.mov:hover { background: var(--fondo); }
 .boton-peligro { background: transparent; color: var(--peligro); border: 1px solid var(--peligro); }
+
+/* ---- Piso y tope en Ajustes ---- */
+
+.ajuste-bloque p { margin: 4px 0 0; font-size: 14px; }
+.ajuste-bloque .etiqueta { margin-left: 6px; }
+.acciones { display: flex; gap: 8px; margin-top: 12px; }
+.acciones .boton { flex: 1; }
+.fechas { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.boton-chico {
+  font: inherit; font-size: 14px; font-weight: 600; padding: 6px 14px; border-radius: 999px; cursor: pointer;
+  border: 1px solid var(--acento); background: transparent; color: var(--acento);
+}
+.boton-chico-peligro { border-color: var(--peligro); color: var(--peligro); }

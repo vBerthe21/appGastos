@@ -11,23 +11,71 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const cambiarPiso = `-- name: CambiarPiso :execrows
+UPDATE usuario SET piso = $2 WHERE dni = $1
+`
+
+type CambiarPisoParams struct {
+	Dni  int32
+	Piso pgtype.Numeric
+}
+
+func (q *Queries) CambiarPiso(ctx context.Context, arg CambiarPisoParams) (int64, error) {
+	result, err := q.db.Exec(ctx, cambiarPiso, arg.Dni, arg.Piso)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const cambiarTope = `-- name: CambiarTope :execrows
+UPDATE usuario
+SET monto_tope = $2, fecha_inicio_tope = $3, fecha_fin_tope = $4
+WHERE dni = $1
+`
+
+type CambiarTopeParams struct {
+	Dni             int32
+	MontoTope       pgtype.Numeric
+	FechaInicioTope pgtype.Date
+	FechaFinTope    pgtype.Date
+}
+
+func (q *Queries) CambiarTope(ctx context.Context, arg CambiarTopeParams) (int64, error) {
+	result, err := q.db.Exec(ctx, cambiarTope,
+		arg.Dni,
+		arg.MontoTope,
+		arg.FechaInicioTope,
+		arg.FechaFinTope,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const estadoUsuario = `-- name: EstadoUsuario :one
-SELECT p.dni, p.nombre, p.apellido, p.dinero, p.piso, p.estado_piso, t.monto_tope, t.gastado, t.estado_tope
+SELECT p.dni, p.nombre, p.apellido, p.dinero, p.piso, p.estado_piso,
+      t.monto_tope, t.gastado, t.estado_tope,
+      u.fecha_inicio_tope, u.fecha_fin_tope
 FROM vista_piso_usuario p
 JOIN vista_tope_usuario t ON p.dni = t.dni
+JOIN usuario u ON u.dni = p.dni
 WHERE p.dni = $1
 `
 
 type EstadoUsuarioRow struct {
-	Dni        int32
-	Nombre     string
-	Apellido   string
-	Dinero     pgtype.Numeric
-	Piso       pgtype.Numeric
-	EstadoPiso string
-	MontoTope  pgtype.Numeric
-	Gastado    pgtype.Numeric
-	EstadoTope string
+	Dni             int32
+	Nombre          string
+	Apellido        string
+	Dinero          pgtype.Numeric
+	Piso            pgtype.Numeric
+	EstadoPiso      string
+	MontoTope       pgtype.Numeric
+	Gastado         pgtype.Numeric
+	EstadoTope      string
+	FechaInicioTope pgtype.Date
+	FechaFinTope    pgtype.Date
 }
 
 func (q *Queries) EstadoUsuario(ctx context.Context, dni int32) (EstadoUsuarioRow, error) {
@@ -43,6 +91,8 @@ func (q *Queries) EstadoUsuario(ctx context.Context, dni int32) (EstadoUsuarioRo
 		&i.MontoTope,
 		&i.Gastado,
 		&i.EstadoTope,
+		&i.FechaInicioTope,
+		&i.FechaFinTope,
 	)
 	return i, err
 }

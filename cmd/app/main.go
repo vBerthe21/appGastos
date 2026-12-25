@@ -50,6 +50,14 @@ func main() {
 	mux.HandleFunc("GET /movimientos/{id}", h.Editar)
 	mux.HandleFunc("PUT /movimientos/{id}", h.GuardarEdicion)
 	mux.HandleFunc("DELETE /movimientos/{id}", h.Borrar)
+	mux.HandleFunc("GET /ajustes/piso", h.TarjetaPiso)
+	mux.HandleFunc("GET /ajustes/piso/editar", h.EditarPiso)
+	mux.HandleFunc("PUT /ajustes/piso", h.GuardarPiso)
+	mux.HandleFunc("DELETE /ajustes/piso", h.QuitarPiso)
+	mux.HandleFunc("GET /ajustes/tope", h.TarjetaTope)
+	mux.HandleFunc("GET /ajustes/tope/editar", h.EditarTope)
+	mux.HandleFunc("PUT /ajustes/tope", h.GuardarTope)
+	mux.HandleFunc("DELETE /ajustes/tope", h.QuitarTope)
 	log.Fatal(http.ListenAndServe(":8080", mux))
 
 }
