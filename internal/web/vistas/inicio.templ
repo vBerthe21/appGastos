@@ -22,7 +22,7 @@ templ Inicio(e service.Estado, movs []service.Transaccion) {
 					<span class={ "etiqueta", claseEstado(e.EstadoPiso) }>{ e.EstadoPiso }</span>
 				</div>
 				if e.Piso != nil {
-					<progress value={ fmt.Sprint(e.Dinero) } max={ fmt.Sprint(*e.Piso) }></progress>
+					<progress class={ claseEstado(e.EstadoPiso) } value={ fmt.Sprint(e.Dinero) } max={ fmt.Sprint(*e.Piso) }></progress>
 					<p class="suave">Tenés { pesos(e.Dinero) } y tu piso es { pesos(*e.Piso) }</p>
 				}
 			</div>
@@ -32,7 +32,7 @@ templ Inicio(e service.Estado, movs []service.Transaccion) {
 					<span class={ "etiqueta", claseEstado(e.EstadoTope) }>{ e.EstadoTope }</span>
 				</div>
 				if e.MontoTope != nil {
-					<progress value={ fmt.Sprint(e.Gastado) } max={ fmt.Sprint(*e.MontoTope) }></progress>
+					<progress class={ claseEstado(e.EstadoTope) } value={ fmt.Sprint(e.Gastado) } max={ fmt.Sprint(*e.MontoTope) }></progress>
 					<p class="suave">Gastaste { pesos(e.Gastado) } de { pesos(*e.MontoTope) }</p>
 				}
 			</div>

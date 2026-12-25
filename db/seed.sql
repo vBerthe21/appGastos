@@ -1,12 +1,12 @@
 -- DOS USUARIOS, UNO CON TOPE Y PISO, OTRO SIN.
 INSERT INTO usuario (dni, nombre, apellido, dinero, piso, fecha_inicio_tope, fecha_fin_tope, monto_tope) VALUES 
-    (22222, 'juan', 'perez', 0, 100000, '2026-12-21', '2026-12-25', 50000);
+    (22222, 'Juan', 'Perez', 0, 100000, '2026-12-21', '2026-12-25', 50000);
 INSERT INTO usuario (dni, nombre, apellido, dinero, piso, fecha_inicio_tope, fecha_fin_tope, monto_tope) VALUES 
-    (11111, 'ana', 'perez', 0, NULL, NULL, NULL, NULL);
+    (11111, 'Ana', 'Perez', 0, NULL, NULL, NULL, NULL);
 
 
 -- UN GRUPO CASA CON LOS 2 COMO MIEMBROS.
-INSERT INTO grupo (nombre) VALUES ('casa');
+INSERT INTO grupo (nombre) VALUES ('Casa');
 INSERT INTO pertenece (dni_usuario, id_grupo) VALUES (22222, 1);
 INSERT INTO pertenece (dni_usuario, id_grupo) VALUES (11111, 1);
 

@@ -1,0 +1,67 @@
+package vistas
+
+import (
+	"fmt"
+
+	"github.com/vBerthe21/appGastos/internal/service"
+)
+
+templ Grupos(grupos []service.Grupo) {
+	@Base("Grupos", "grupos") {
+		<h1>Grupos</h1>
+		<p class="suave intro">Los gastos que cargues en un grupo los ven todos sus miembros.</p>
+		if len(grupos) == 0 {
+			<p class="suave">Todavía no estás en ningún grupo.</p>
+		}
+		for _, g := range grupos {
+			<a class="tarjeta grupo" href={ templ.URL(fmt.Sprintf("/grupos/%d", g.ID)) }>
+				<span class="grupo-nombre">{ g.Nombre }</span>
+				<div class="fila">
+					<span class="suave">Gastado este mes</span>
+					<strong>{ pesos(g.GastadoMes) }</strong>
+				</div>
+				<div class="fila">
+					<span class="suave">Vos pusiste</span>
+					<span>{ pesos(g.AporteUsuario) }</span>
+				</div>
+			</a>
+		}
+	}
+}
+
+templ GrupoDetalle(g service.Grupo, aportes []service.Aporte, movs []service.Transaccion) {
+	@Base(g.Nombre, "grupos") {
+		<a href="/grupos" class="volver">‹ Grupos</a>
+		<h1>{ g.Nombre }</h1>
+
+		<section class="tarjeta">
+			<p class="suave">Gastado este mes</p>
+			<p class="dinero">{ pesos(g.GastadoMes) }</p>
+			<ul class="aportes">
+				for _, a := range aportes {
+					<li class="fila">
+						<span>{ a.Nombre } { a.Apellido }</span>
+						<span>{ pesos(a.GastadoMes) }</span>
+					</li>
+				}
+			</ul>
+		</section>
+
+		<h2>Movimientos del grupo</h2>
+		if len(movs) == 0 {
+			<p class="suave">Todavía no hay movimientos en este grupo.</p>
+		} else {
+			<ul class="tarjeta lista">
+				for _, t := range movs {
+					<li class="mov">
+						<div class="mov-info">
+							<span class="mov-desc">{ t.Descripcion }</span>
+							<span class="suave">{ t.Fecha.Format("02/01") } · { t.Nombre }</span>
+						</div>
+						<span class="monto">{ pesos(t.Monto) }</span>
+					</li>
+				}
+			</ul>
+		}
+	}
+}

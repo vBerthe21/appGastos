@@ -276,3 +276,56 @@ func (h *Handler) Inicio(w http.ResponseWriter, r *http.Request) {
 	}
 	vistas.Inicio(e, movs).Render(r.Context(), w)
 }
+
+func (h *Handler) Grupos(w http.ResponseWriter, r *http.Request) {
+	const dni = 22222
+	grupos, err := h.svc.ListarGrupos(r.Context(), dni)
+	if err != nil {
+		log.Println(err)
+		http.Error(w, "Error al cargar los grupos", http.StatusInternalServerError)
+		return
+	}
+	vistas.Grupos(grupos).Render(r.Context(), w)
+}
+
+func (h *Handler) GrupoDetalle(w http.ResponseWriter, r *http.Request) {
+	const dni = 22222
+	idInt, err := strconv.Atoi(r.PathValue("id"))
+	if err != nil {
+		http.Error(w, "ID inválido", http.StatusBadRequest)
+		return
+	}
+	id := int32(idInt)
+
+	// Buscamos el grupo entre los del usuario: si no es suyo, no lo ve
+	grupos, err := h.svc.ListarGrupos(r.Context(), dni)
+	if err != nil {
+		log.Println(err)
+		http.Error(w, "Error al cargar el grupo", http.StatusInternalServerError)
+		return
+	}
+	var grupo *service.Grupo
+	for i := range grupos {
+		if grupos[i].ID == id {
+			grupo = &grupos[i]
+		}
+	}
+	if grupo == nil {
+		http.Error(w, "No existe ese grupo", http.StatusNotFound)
+		return
+	}
+
+	aportes, err := h.svc.ListarAportes(r.Context(), id)
+	if err != nil {
+		log.Println(err)
+		http.Error(w, "Error al cargar el grupo", http.StatusInternalServerError)
+		return
+	}
+	movs, err := h.svc.ListarPorGrupo(r.Context(), id)
+	if err != nil {
+		log.Println(err)
+		http.Error(w, "Error al cargar el grupo", http.StatusInternalServerError)
+		return
+	}
+	vistas.GrupoDetalle(*grupo, aportes, movs).Render(r.Context(), w)
+}

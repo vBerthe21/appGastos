@@ -41,6 +41,8 @@ func main() {
 	mux.HandleFunc("GET /grupos/{id}/aportes", h.ListarAportes)
 	mux.Handle("GET /static/", http.StripPrefix("/static/", http.FileServer(http.Dir("internal/web/static"))))
 	mux.HandleFunc("GET /{$}", h.Inicio)
+	mux.HandleFunc("GET /grupos", h.Grupos)
+	mux.HandleFunc("GET /grupos/{id}", h.GrupoDetalle)
 	log.Fatal(http.ListenAndServe(":8080", mux))
 
 }
