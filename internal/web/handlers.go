@@ -233,3 +233,27 @@ func (h *Handler) ListarGrupos(w http.ResponseWriter, r *http.Request) {
 			g.ID, g.Nombre, g.GastadoMes, g.AporteUsuario)
 	}
 }
+
+func (h *Handler) ListarAportes(w http.ResponseWriter, r *http.Request) {
+	id := r.PathValue("id")
+	idInt, err := strconv.ParseInt(id, 10, 32)
+	if err != nil {
+		http.Error(w, "ID inválido", http.StatusBadRequest)
+		return
+	}
+	aportes, err := h.svc.ListarAportes(r.Context(), int32(idInt))
+	if err != nil {
+		log.Println(err)
+		http.Error(w, "Error al listar los aportes", http.StatusInternalServerError)
+		return
+	}
+
+	if len(aportes) == 0 {
+		fmt.Fprintln(w, "El grupo no existe o no tiene miembros")
+		return
+	}
+	for _, a := range aportes {
+		fmt.Fprintf(w, "%s | gastado este mes: %.2f\n",
+			a.Nombre, a.GastadoMes)
+	}
+}

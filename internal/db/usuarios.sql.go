@@ -47,6 +47,52 @@ func (q *Queries) EstadoUsuario(ctx context.Context, dni int32) (EstadoUsuarioRo
 	return i, err
 }
 
+const listarAportesDeGrupo = `-- name: ListarAportesDeGrupo :many
+SELECT u.dni, u.nombre, u.apellido,
+  COALESCE(SUM(t.monto), 0)::numeric(12,2) AS gastado_mes
+FROM pertenece p
+JOIN usuario u ON u.dni = p.dni_usuario
+LEFT JOIN transaccion t ON t.dni_usuario = u.dni
+  AND t.id_grupo = p.id_grupo
+  AND t.tipo = 'G'
+  AND date_trunc('month', t.fecha) = date_trunc('month', CURRENT_DATE)
+WHERE p.id_grupo = $1
+GROUP BY u.dni, u.nombre, u.apellido
+ORDER BY gastado_mes DESC
+`
+
+type ListarAportesDeGrupoRow struct {
+	Dni        int32
+	Nombre     string
+	Apellido   string
+	GastadoMes pgtype.Numeric
+}
+
+func (q *Queries) ListarAportesDeGrupo(ctx context.Context, idGrupo int32) ([]ListarAportesDeGrupoRow, error) {
+	rows, err := q.db.Query(ctx, listarAportesDeGrupo, idGrupo)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListarAportesDeGrupoRow
+	for rows.Next() {
+		var i ListarAportesDeGrupoRow
+		if err := rows.Scan(
+			&i.Dni,
+			&i.Nombre,
+			&i.Apellido,
+			&i.GastadoMes,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listarGruposDeUsuario = `-- name: ListarGruposDeUsuario :many
 SELECT g.id, g.nombre,
   COALESCE(SUM(t.monto), 0)::numeric(12,2) AS gastado_mes,

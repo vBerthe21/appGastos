@@ -16,3 +16,16 @@ LEFT JOIN transaccion t ON t.id_grupo = g.id
 WHERE p.dni_usuario = $1
 GROUP BY g.id, g.nombre
 ORDER BY g.nombre;
+
+-- name: ListarAportesDeGrupo :many
+SELECT u.dni, u.nombre, u.apellido,
+  COALESCE(SUM(t.monto), 0)::numeric(12,2) AS gastado_mes
+FROM pertenece p
+JOIN usuario u ON u.dni = p.dni_usuario
+LEFT JOIN transaccion t ON t.dni_usuario = u.dni
+  AND t.id_grupo = p.id_grupo
+  AND t.tipo = 'G'
+  AND date_trunc('month', t.fecha) = date_trunc('month', CURRENT_DATE)
+WHERE p.id_grupo = $1
+GROUP BY u.dni, u.nombre, u.apellido
+ORDER BY gastado_mes DESC;

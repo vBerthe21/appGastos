@@ -38,6 +38,7 @@ func main() {
 	mux.HandleFunc("PUT /transacciones/{id}", h.EditarTransaccion)
 	mux.HandleFunc("GET /usuarios/{dni}/estado", h.EstadoUsuario)
 	mux.HandleFunc("GET /usuarios/{dni}/grupos", h.ListarGrupos)
+	mux.HandleFunc("GET /grupos/{id}/aportes", h.ListarAportes)
 	log.Fatal(http.ListenAndServe(":8080", mux))
 
 }
