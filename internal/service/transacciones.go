@@ -7,6 +7,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/vBerthe21/appGastos/internal/db"
@@ -43,7 +45,18 @@ func New(q *db.Queries) *Service {
 var ErrValidacion = errors.New("dato invalido")
 var ErrNoExiste = errors.New("no existe")
 
+// primeraMayuscula: "supermercado" -> "Supermercado". Saca los espacios de los costados.
+func primeraMayuscula(s string) string {
+	s = strings.TrimSpace(s)
+	if s == "" {
+		return s
+	}
+	letra, tam := utf8.DecodeRuneInString(s) // la primera letra y cuántos bytes ocupa
+	return string(unicode.ToUpper(letra)) + s[tam:]
+}
+
 func validarYConvertir(n NuevaTransaccion) (db.CrearTransaccionParams, error) {
+	n.Descripcion = primeraMayuscula(n.Descripcion)
 	validMonto, err := strconv.ParseFloat(n.Monto, 64)
 	if validMonto <= 0 || err != nil {
 		return db.CrearTransaccionParams{}, fmt.Errorf("%w: el monto tiene que ser mayor a 0", ErrValidacion)
@@ -161,5 +174,4 @@ func (s *Service) EditarTransaccion(ctx context.Context, id int32, n NuevaTransa
 		return fmt.Errorf("%w: transaccion %d", ErrNoExiste, id)
 	}
 	return nil
-
 }

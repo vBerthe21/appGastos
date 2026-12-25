@@ -19,6 +19,7 @@ type DatosForm struct {
 // Cargar es la página entera: el layout con el formulario adentro.
 templ Cargar(grupos []service.Grupo, d DatosForm) {
 	@Base("Cargar", "cargar") {
+		<a href="/" class="volver">‹ Inicio</a>
 		<h1>Cargar movimiento</h1>
 		@FormCarga(grupos, d, "", "")
 	}

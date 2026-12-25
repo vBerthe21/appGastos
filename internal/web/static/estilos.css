@@ -167,8 +167,36 @@ progress.etiqueta-neutra { background: var(--fondo); }
   --borde: #44403c;
   color-scheme: dark; /* el calendario y los inputs del navegador también se ponen oscuros */
 }
-:root[data-tema="oscuro"] .etiqueta-peligro,
+:root[data-tema="oscuro"] .etiqueta-peligro:not(progress),
 :root[data-tema="oscuro"] .msj-error { color: #fecaca; background: #7f1d1d; }
-:root[data-tema="oscuro"] .etiqueta-aviso { color: #fde68a; background: #78350f; }
-:root[data-tema="oscuro"] .etiqueta-ok,
+:root[data-tema="oscuro"] .etiqueta-aviso:not(progress) { color: #fde68a; background: #78350f; }
+:root[data-tema="oscuro"] .etiqueta-ok:not(progress),
 :root[data-tema="oscuro"] .msj-ok { color: #bbf7d0; background: #14532d; }
+
+/* ---- Computadora: la barra de abajo pasa a ser un menú al costado ---- */
+/* Todo lo de adentro solo se aplica si la ventana mide 900px de ancho o más */
+
+@media (min-width: 900px) {
+  .barra {
+    top: 0; right: auto; width: 220px;           /* deja de estar abajo: ocupa la izquierda */
+    display: flex; flex-direction: column; align-items: stretch; gap: 4px;
+    border-top: 0; border-right: 1px solid var(--borde);
+    padding: 24px 16px;
+  }
+  .barra::before {                               /* nombre de la app arriba del menú */
+    content: "Gastos"; font-size: 20px; font-weight: 800; color: var(--texto);
+    padding: 0 12px 16px;
+    order: -2;                                   /* antes que el botón (-1) y que los links (0) */
+  }
+  .barra-item { text-align: left; padding: 10px 12px; border-radius: 10px; font-size: 15px; }
+  .barra-item:hover { background: var(--fondo); }
+  .barra-item.activa { background: var(--fondo); }
+  .barra-cargar {
+    order: -1;                                   /* el botón "+" sube arriba de todo */
+    width: auto; height: auto; justify-self: auto;
+    padding: 10px 12px; margin-bottom: 12px; border-radius: 10px; font-size: 15px; font-weight: 700;
+  }
+  .barra-cargar::after { content: "Cargar"; margin-left: 6px; }   /* en compu hay lugar: "+ Cargar" */
+  .contenido { margin-left: 220px; margin-right: 0; max-width: none; padding: 32px 48px; }
+  .contenido > * { max-width: 720px; }
+}
