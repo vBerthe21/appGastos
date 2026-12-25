@@ -1,3 +1,6 @@
+-include .env
+export
+
 .PHONY: db db-down db-reset seed psql control sqlc run demo
 
 db:

@@ -4,6 +4,7 @@ import (
 	"context"
 	"log"
 	"net/http"
+	"os"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/vBerthe21/appGastos/internal/db"
@@ -13,7 +14,10 @@ import (
 
 func main() {
 	ctx := context.Background()
-	url := "postgres://appgastos:appgastos@localhost:5432/appgastos"
+	url := os.Getenv("DATABASE_URL")
+	if url == "" {
+		log.Fatal("falta la variable DATABASE_URL")
+	}
 	pool, err := pgxpool.New(ctx, url)
 
 	if err != nil {
