@@ -44,6 +44,8 @@ func main() {
 	mux.HandleFunc("GET /grupos", h.Grupos)
 	mux.HandleFunc("GET /grupos/{id}", h.GrupoDetalle)
 	mux.HandleFunc("GET /historial", h.Historial)
+	mux.HandleFunc("GET /cargar", h.Cargar)
+	mux.HandleFunc("POST /cargar", h.Guardar)
 	log.Fatal(http.ListenAndServe(":8080", mux))
 
 }

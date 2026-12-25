@@ -107,3 +107,22 @@ progress.etiqueta-neutra { background: var(--fondo); }
 .mes-cabecera { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
 .mes-cabecera .suave { display: flex; gap: 10px; }
 .ver-todo { color: var(--acento); font-weight: 600; text-decoration: none; }
+
+/* ---- Cargar ---- */
+
+.form { display: flex; flex-direction: column; gap: 14px; }
+.campo { display: flex; flex-direction: column; gap: 4px; font-weight: 600; }
+.campo input, .campo select {
+  font: inherit; font-weight: 400; padding: 10px 12px;
+  border: 1px solid #d6d3d1; border-radius: 10px; background: var(--tarjeta); color: var(--texto);
+}
+.campo input:focus, .campo select:focus { outline: 2px solid var(--acento); border-color: transparent; }
+.tipo { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.tipo-opcion { text-align: center; padding: 10px; border-radius: 10px; background: var(--fondo); font-weight: 600; cursor: pointer; }
+.tipo-opcion input { display: none; }
+.tipo-opcion:has(input:checked) { background: var(--acento); color: #fff; }
+.boton { font: inherit; font-weight: 700; padding: 12px; border: 0; border-radius: 10px; background: var(--acento); color: #fff; cursor: pointer; }
+.boton:active { opacity: .85; }
+.msj { margin: 0; padding: 10px 12px; border-radius: 10px; font-weight: 600; }
+.msj-ok { color: #166534; background: #dcfce7; }
+.msj-error { color: #991b1b; background: #fee2e2; }

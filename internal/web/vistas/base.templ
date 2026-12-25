@@ -8,6 +8,7 @@ templ Base(titulo string, activa string) {
 			<meta name="viewport" content="width=device-width, initial-scale=1"/>
 			<title>{ titulo } · Gastos</title>
 			<link rel="stylesheet" href="/static/estilos.css"/>
+			<script src="/static/htmx.min.js" defer></script>
 		</head>
 		<body>
 			<main class="contenido">
@@ -17,7 +18,7 @@ templ Base(titulo string, activa string) {
 		</body>
 	</html>
 }
- 
+
 templ Barra(activa string) {
 	<nav class="barra">
 		<a href="/" class={ "barra-item", templ.KV("activa", activa == "inicio") }>Inicio</a>
@@ -27,4 +28,3 @@ templ Barra(activa string) {
 		<a href="/ajustes" class={ "barra-item", templ.KV("activa", activa == "ajustes") }>Ajustes</a>
 	</nav>
 }
- 

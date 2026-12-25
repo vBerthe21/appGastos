@@ -358,3 +358,57 @@ func (h *Handler) Historial(w http.ResponseWriter, r *http.Request) {
 	}
 	vistas.Historial(movs, tipo).Render(r.Context(), w)
 }
+
+func (h *Handler) Cargar(w http.ResponseWriter, r *http.Request) {
+	const dni = 22222
+	grupos, err := h.svc.ListarGrupos(r.Context(), dni)
+	if err != nil {
+		log.Println(err)
+		http.Error(w, "Error al cargar el formulario", http.StatusInternalServerError)
+		return
+	}
+	d := vistas.DatosForm{Tipo: "G", Fecha: time.Now().Format("2006-01-02")}
+	vistas.Cargar(grupos, d).Render(r.Context(), w)
+}
+
+func (h *Handler) Guardar(w http.ResponseWriter, r *http.Request) {
+	const dni = 22222
+	grupos, err := h.svc.ListarGrupos(r.Context(), dni)
+	if err != nil {
+		log.Println(err)
+		http.Error(w, "Error al guardar", http.StatusInternalServerError)
+		return
+	}
+
+	r.ParseForm()
+	r.Form.Set("dni", strconv.Itoa(dni)) // el dni lo pone el servidor, nunca el navegador
+
+	// Lo que escribió, para devolvérselo si algo falla
+	d := vistas.DatosForm{
+		Tipo:        r.FormValue("tipo"),
+		Monto:       r.FormValue("monto"),
+		Descripcion: r.FormValue("descripcion"),
+		Fecha:       r.FormValue("fecha"),
+		Grupo:       r.FormValue("grupo"),
+	}
+
+	n, err := leerFormulario(r)
+	if err != nil {
+		vistas.FormCarga(grupos, d, "", "Revisá la fecha y el grupo").Render(r.Context(), w)
+		return
+	}
+	_, err = h.svc.CrearTransaccion(r.Context(), n)
+	if errors.Is(err, service.ErrValidacion) {
+		vistas.FormCarga(grupos, d, "", err.Error()).Render(r.Context(), w)
+		return
+	}
+	if err != nil {
+		log.Println(err)
+		vistas.FormCarga(grupos, d, "", "No se pudo guardar, probá de nuevo").Render(r.Context(), w)
+		return
+	}
+
+	// Formulario limpio, pero conserva tipo, fecha y grupo para cargar varios seguidos
+	limpio := vistas.DatosForm{Tipo: d.Tipo, Fecha: d.Fecha, Grupo: d.Grupo}
+	vistas.FormCarga(grupos, limpio, "Guardado ✓", "").Render(r.Context(), w)
+}

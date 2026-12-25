@@ -40,7 +40,7 @@ func Base(titulo string, activa string) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, " · Gastos</title><link rel=\"stylesheet\" href=\"/static/estilos.css\"></head><body><main class=\"contenido\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, " · Gastos</title><link rel=\"stylesheet\" href=\"/static/estilos.css\"><script src=\"/static/htmx.min.js\" defer></script></head><body><main class=\"contenido\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
