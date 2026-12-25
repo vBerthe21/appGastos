@@ -1,0 +1,68 @@
+package vistas
+
+import (
+	"strconv"
+
+	"github.com/vBerthe21/appGastos/internal/service"
+)
+
+templ Ajustes(dni int32, e service.Estado) {
+	@Base("Ajustes", "ajustes") {
+		<h1>Ajustes</h1>
+
+		<section class="tarjeta perfil">
+			<span class="avatar">{ iniciales(e.Nombre, e.Apellido) }</span>
+			<div>
+				<div class="ajuste-titulo">{ e.Nombre } { e.Apellido }</div>
+				<div class="suave">DNI { strconv.Itoa(int(dni)) }</div>
+			</div>
+		</section>
+
+		<section class="tarjeta ajuste">
+			<div>
+				<div class="ajuste-titulo">
+					Piso:
+					if e.Piso != nil {
+						{ pesos(*e.Piso) }
+					} else {
+						sin definir
+					}
+				</div>
+				<p class="suave">Te avisa cuando tu dinero baja de este monto. No bloquea gastos.</p>
+			</div>
+		</section>
+
+		<section class="tarjeta ajuste">
+			<div>
+				<div class="ajuste-titulo">
+					Tope:
+					if e.MontoTope != nil {
+						{ pesos(*e.MontoTope) }
+					} else {
+						sin definir
+					}
+				</div>
+				<p class="suave">Te avisa cuando tus gastos se acercan a este monto.</p>
+			</div>
+		</section>
+
+		<section class="tarjeta ajuste">
+			<div>
+				<div class="ajuste-titulo">Modo oscuro</div>
+				<p class="suave">Se guarda en este navegador.</p>
+			</div>
+			<label class="interruptor">
+				<input type="checkbox" id="modo-oscuro" onchange="cambiarTema(this.checked)"/>
+				<span></span>
+			</label>
+		</section>
+
+		<section class="tarjeta ajuste">
+			<div>
+				<div class="ajuste-titulo">Bot de Telegram</div>
+				<p class="suave">Cargá gastos desde un chat.</p>
+			</div>
+			<span class="etiqueta etiqueta-neutra">Próximamente</span>
+		</section>
+	}
+}

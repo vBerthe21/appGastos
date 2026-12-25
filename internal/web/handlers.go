@@ -412,3 +412,14 @@ func (h *Handler) Guardar(w http.ResponseWriter, r *http.Request) {
 	limpio := vistas.DatosForm{Tipo: d.Tipo, Fecha: d.Fecha, Grupo: d.Grupo}
 	vistas.FormCarga(grupos, limpio, "Guardado ✓", "").Render(r.Context(), w)
 }
+
+func (h *Handler) Ajustes(w http.ResponseWriter, r *http.Request) {
+	const dni = 22222
+	e, err := h.svc.EstadoUsuario(r.Context(), dni)
+	if err != nil {
+		log.Println(err)
+		http.Error(w, "Error al cargar los ajustes", http.StatusInternalServerError)
+		return
+	}
+	vistas.Ajustes(dni, e).Render(r.Context(), w)
+}

@@ -53,3 +53,15 @@ func claseEstado(estado string) string {
 		return "etiqueta-neutra"
 	}
 }
+
+// iniciales devuelve la primera letra del nombre y del apellido: "Juan", "Perez" -> "JP".
+func iniciales(nombre, apellido string) string {
+	res := ""
+	for _, palabra := range []string{nombre, apellido} {
+		for _, letra := range palabra { // range sobre un string recorre letras, no bytes (sirve para Á, Ñ...)
+			res += strings.ToUpper(string(letra))
+			break // solo la primera
+		}
+	}
+	return res
+}
