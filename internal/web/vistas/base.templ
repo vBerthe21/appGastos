@@ -1,0 +1,30 @@
+package vistas
+
+templ Base(titulo string, activa string) {
+	<!DOCTYPE html>
+	<html lang="es">
+		<head>
+			<meta charset="utf-8"/>
+			<meta name="viewport" content="width=device-width, initial-scale=1"/>
+			<title>{ titulo } · Gastos</title>
+			<link rel="stylesheet" href="/static/estilos.css"/>
+		</head>
+		<body>
+			<main class="contenido">
+				{ children... }
+			</main>
+			@Barra(activa)
+		</body>
+	</html>
+}
+ 
+templ Barra(activa string) {
+	<nav class="barra">
+		<a href="/" class={ "barra-item", templ.KV("activa", activa == "inicio") }>Inicio</a>
+		<a href="/grupos" class={ "barra-item", templ.KV("activa", activa == "grupos") }>Grupos</a>
+		<a href="/cargar" class="barra-cargar" aria-label="Cargar">+</a>
+		<a href="/historial" class={ "barra-item", templ.KV("activa", activa == "historial") }>Historial</a>
+		<a href="/ajustes" class={ "barra-item", templ.KV("activa", activa == "ajustes") }>Ajustes</a>
+	</nav>
+}
+ 

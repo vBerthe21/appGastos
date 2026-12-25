@@ -14,22 +14,22 @@ INSERT INTO pertenece (dni_usuario, id_grupo) VALUES (11111, 1);
 -- 7 TRANSACCIONES: INGRESOS, GASTOS PERSONALES Y DE LA CASA, DE LOS 2.
 
 INSERT INTO transaccion(dni_usuario, id_grupo, fecha, tipo, monto, descripcion) VALUES 
-    (22222, NULL, '2026-12-21', 'I', 100000, 'transferencia mama');
+    (22222, NULL, '2026-12-21', 'I', 100000, 'Transferencia mama');
 
 INSERT INTO transaccion(dni_usuario, id_grupo, fecha, tipo, monto, descripcion) VALUES 
-    (11111, NULL, '2026-12-21', 'I', 1000000, 'sueldo');
+    (11111, NULL, '2026-12-21', 'I', 1000000, 'Sueldo');
 
 INSERT INTO transaccion(dni_usuario, id_grupo, fecha, tipo, monto, descripcion) VALUES 
-    (22222, 1, '2026-12-22', 'G', 10000, 'supermercado');
+    (22222, 1, '2026-12-22', 'G', 10000, 'Supermercado');
 
 INSERT INTO transaccion(dni_usuario, id_grupo, fecha, tipo, monto, descripcion) VALUES 
-    (11111, 1, '2026-12-22', 'G', 40000, 'supermercado');
+    (11111, 1, '2026-12-22', 'G', 40000, 'Supermercado');
 
 INSERT INTO transaccion(dni_usuario, id_grupo, fecha, tipo, monto, descripcion) VALUES 
-    (22222, NULL, '2026-12-23', 'G', 1000, 'compra alfajor');
+    (22222, NULL, '2026-12-23', 'G', 1000, 'Compra alfajor');
 
 INSERT INTO transaccion(dni_usuario, id_grupo, fecha, tipo, monto, descripcion) VALUES 
-    (11111, NULL, '2026-12-25', 'I', 2000000, 'sueldo');
+    (11111, NULL, '2026-12-25', 'I', 2000000, 'Sueldo');
 
 INSERT INTO transaccion(dni_usuario, id_grupo, fecha, tipo, monto, descripcion) VALUES 
-    (11111, 1, '2026-12-27', 'G', 100000, 'pago alquiler');
+    (11111, 1, '2026-12-27', 'G', 100000, 'Pago alquiler');

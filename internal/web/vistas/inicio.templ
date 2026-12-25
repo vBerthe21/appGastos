@@ -1,0 +1,58 @@
+package vistas
+
+import (
+	"fmt"
+
+	"github.com/vBerthe21/appGastos/internal/service"
+)
+
+templ Inicio(e service.Estado, movs []service.Transaccion) {
+	@Base("Inicio", "inicio") {
+		<h1>Hola, { e.Nombre }</h1>
+
+		<section class="tarjeta">
+			<p class="suave">Tu dinero</p>
+			<p class="dinero">{ pesos(e.Dinero) }</p>
+		</section>
+
+		<section class="tarjeta avisos">
+			<div class="aviso">
+				<div class="aviso-titulo">
+					<span>Piso</span>
+					<span class={ "etiqueta", claseEstado(e.EstadoPiso) }>{ e.EstadoPiso }</span>
+				</div>
+				if e.Piso != nil {
+					<progress value={ fmt.Sprint(e.Dinero) } max={ fmt.Sprint(*e.Piso) }></progress>
+					<p class="suave">Tenés { pesos(e.Dinero) } y tu piso es { pesos(*e.Piso) }</p>
+				}
+			</div>
+			<div class="aviso">
+				<div class="aviso-titulo">
+					<span>Tope</span>
+					<span class={ "etiqueta", claseEstado(e.EstadoTope) }>{ e.EstadoTope }</span>
+				</div>
+				if e.MontoTope != nil {
+					<progress value={ fmt.Sprint(e.Gastado) } max={ fmt.Sprint(*e.MontoTope) }></progress>
+					<p class="suave">Gastaste { pesos(e.Gastado) } de { pesos(*e.MontoTope) }</p>
+				}
+			</div>
+		</section>
+
+		<h2>Tus movimientos</h2>
+		if len(movs) == 0 {
+			<p class="suave">Todavía no cargaste nada.</p>
+		} else {
+			<ul class="tarjeta lista">
+				for _, t := range movs {
+					<li class="mov">
+						<div class="mov-info">
+							<span class="mov-desc">{ t.Descripcion }</span>
+							<span class="suave">{ t.Fecha.Format("02/01") } · { t.Grupo }</span>
+						</div>
+						<span class={ "monto", templ.KV("monto-ingreso", t.Tipo == "I") }>{ signo(t.Tipo) }{ pesos(t.Monto) }</span>
+					</li>
+				}
+			</ul>
+		}
+	}
+}

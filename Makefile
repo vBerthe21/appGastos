@@ -1,7 +1,7 @@
 -include .env
 export
 
-.PHONY: db db-down db-reset seed psql control sqlc run demo
+.PHONY: db db-down db-reset seed psql control sqlc run demo templ
 
 db:
 	docker compose up -d --wait
@@ -30,3 +30,6 @@ run:
 
 demo:
 	go test -v -count=1 ./internal/demo/
+
+templ:
+	go tool templ generate

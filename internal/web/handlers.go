@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/vBerthe21/appGastos/internal/service"
+	"github.com/vBerthe21/appGastos/internal/web/vistas"
 )
 
 type Handler struct {
@@ -256,4 +257,22 @@ func (h *Handler) ListarAportes(w http.ResponseWriter, r *http.Request) {
 		fmt.Fprintf(w, "%s | gastado este mes: %.2f\n",
 			a.Nombre, a.GastadoMes)
 	}
+}
+
+func (h *Handler) Inicio(w http.ResponseWriter, r *http.Request) {
+	const dni = 22222 // fijo hasta que haya login
+
+	e, err := h.svc.EstadoUsuario(r.Context(), dni)
+	if err != nil {
+		log.Println(err)
+		http.Error(w, "Error al cargar el inicio", http.StatusInternalServerError)
+		return
+	}
+	movs, err := h.svc.ListarPorUsuario(r.Context(), dni)
+	if err != nil {
+		log.Println(err)
+		http.Error(w, "Error al cargar el inicio", http.StatusInternalServerError)
+		return
+	}
+	vistas.Inicio(e, movs).Render(r.Context(), w)
 }
