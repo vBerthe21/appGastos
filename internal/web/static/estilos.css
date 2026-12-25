@@ -97,3 +97,13 @@ progress.etiqueta-neutra { background: var(--fondo); }
 .fila { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
 .volver { display: inline-block; padding: 8px 0; color: var(--acento); font-weight: 600; text-decoration: none; }
 .aportes { list-style: none; padding: 0; margin: 12px 0 0; display: flex; flex-direction: column; gap: 6px; }
+
+/* ---- Historial ---- */
+
+.filtros { display: flex; gap: 8px; margin-bottom: 16px; }
+.filtro { padding: 6px 14px; border-radius: 999px; background: var(--tarjeta); color: var(--texto-suave); text-decoration: none; font-weight: 600; }
+.filtro.activo { background: var(--acento); color: #fff; }
+.mes { margin-bottom: 20px; }
+.mes-cabecera { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.mes-cabecera .suave { display: flex; gap: 10px; }
+.ver-todo { color: var(--acento); font-weight: 600; text-decoration: none; }

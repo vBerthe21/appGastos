@@ -38,7 +38,10 @@ templ Inicio(e service.Estado, movs []service.Transaccion) {
 			</div>
 		</section>
 
-		<h2>Tus movimientos</h2>
+		<div class="mes-cabecera">
+			<h2>Últimos movimientos</h2>
+			<a href="/historial" class="ver-todo">Ver todo ›</a>
+		</div>
 		if len(movs) == 0 {
 			<p class="suave">Todavía no cargaste nada.</p>
 		} else {

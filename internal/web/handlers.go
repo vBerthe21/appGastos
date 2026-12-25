@@ -6,6 +6,7 @@ import (
 	"log"
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/vBerthe21/appGastos/internal/service"
@@ -274,6 +275,9 @@ func (h *Handler) Inicio(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Error al cargar el inicio", http.StatusInternalServerError)
 		return
 	}
+	if len(movs) > 5 {
+		movs = movs[:5]
+	}
 	vistas.Inicio(e, movs).Render(r.Context(), w)
 }
 
@@ -328,4 +332,29 @@ func (h *Handler) GrupoDetalle(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	vistas.GrupoDetalle(*grupo, aportes, movs).Render(r.Context(), w)
+}
+
+func (h *Handler) Historial(w http.ResponseWriter, r *http.Request) {
+	const dni = 22222
+	tipo := strings.ToUpper(r.URL.Query().Get("tipo")) // "", "G" o "I"
+
+	movs, err := h.svc.ListarPorUsuario(r.Context(), dni)
+	if err != nil {
+		log.Println(err)
+		http.Error(w, "Error al cargar el historial", http.StatusInternalServerError)
+		return
+	}
+
+	if tipo == "G" || tipo == "I" {
+		var filtrados []service.Transaccion
+		for _, t := range movs {
+			if t.Tipo == tipo {
+				filtrados = append(filtrados, t)
+			}
+		}
+		movs = filtrados
+	} else {
+		tipo = "" // cualquier otra cosa en la dirección cuenta como "Todos"
+	}
+	vistas.Historial(movs, tipo).Render(r.Context(), w)
 }

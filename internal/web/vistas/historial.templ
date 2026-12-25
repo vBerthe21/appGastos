@@ -1,0 +1,44 @@
+package vistas
+
+import "github.com/vBerthe21/appGastos/internal/service"
+
+// tipo es el filtro elegido: "" (todos), "G" (gastos) o "I" (ingresos)
+templ Historial(movs []service.Transaccion, tipo string) {
+	@Base("Historial", "historial") {
+		<h1>Historial</h1>
+		<nav class="filtros">
+			<a href="/historial" class={ "filtro", templ.KV("activo", tipo == "") }>Todos</a>
+			<a href="/historial?tipo=G" class={ "filtro", templ.KV("activo", tipo == "G") }>Gastos</a>
+			<a href="/historial?tipo=I" class={ "filtro", templ.KV("activo", tipo == "I") }>Ingresos</a>
+		</nav>
+		if len(movs) == 0 {
+			<p class="suave">No hay movimientos para mostrar.</p>
+		}
+		for _, m := range agruparPorMes(movs) {
+			<section class="mes">
+				<div class="mes-cabecera">
+					<h2>{ m.Titulo }</h2>
+					<span class="suave">
+						if m.Ingresos > 0 {
+							<span class="monto-ingreso">+ { pesos(m.Ingresos) }</span>
+						}
+						if m.Gastos > 0 {
+							<span>− { pesos(m.Gastos) }</span>
+						}
+					</span>
+				</div>
+				<ul class="tarjeta lista">
+					for _, t := range m.Movs {
+						<li class="mov">
+							<div class="mov-info">
+								<span class="mov-desc">{ t.Descripcion }</span>
+								<span class="suave">{ t.Fecha.Format("02/01") } · { t.Grupo }</span>
+							</div>
+							<span class={ "monto", templ.KV("monto-ingreso", t.Tipo == "I") }>{ signo(t.Tipo) }{ pesos(t.Monto) }</span>
+						</li>
+					}
+				</ul>
+			</section>
+		}
+	}
+}
