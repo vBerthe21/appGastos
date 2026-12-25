@@ -52,7 +52,7 @@ func (q *Queries) CrearTransaccion(ctx context.Context, arg CrearTransaccionPara
 
 const editarTransaccion = `-- name: EditarTransaccion :execrows
 UPDATE transaccion SET dni_usuario = $2, id_grupo = $3, fecha = $4, tipo = $5, monto = $6, descripcion = $7 
-    WHERE id = $1
+WHERE id = $1
 `
 
 type EditarTransaccionParams struct {
@@ -174,4 +174,25 @@ func (q *Queries) ListarTransaccionesPorUsuario(ctx context.Context, dniUsuario 
 		return nil, err
 	}
 	return items, nil
+}
+
+const obtenerTransaccion = `-- name: ObtenerTransaccion :one
+SELECT id, dni_usuario, id_grupo, fecha, tipo, monto, descripcion
+FROM transaccion
+WHERE id = $1
+`
+
+func (q *Queries) ObtenerTransaccion(ctx context.Context, id int32) (Transaccion, error) {
+	row := q.db.QueryRow(ctx, obtenerTransaccion, id)
+	var i Transaccion
+	err := row.Scan(
+		&i.ID,
+		&i.DniUsuario,
+		&i.IDGrupo,
+		&i.Fecha,
+		&i.Tipo,
+		&i.Monto,
+		&i.Descripcion,
+	)
+	return i, err
 }

@@ -1,6 +1,7 @@
 package vistas
 
 import (
+	"fmt"
 	"strconv"
 
 	"github.com/vBerthe21/appGastos/internal/service"
@@ -25,7 +26,7 @@ templ Cargar(grupos []service.Grupo, d DatosForm) {
 	}
 }
 
-// FormCarga es solo el formulario. HTMX lo pide de nuevo al servidor
+// FormCarga es solo el formulario de carga. HTMX lo pide de nuevo al servidor
 // cada vez que se envía, y lo reemplaza entero (hx-swap="outerHTML").
 templ FormCarga(grupos []service.Grupo, d DatosForm, exito string, problema string) {
 	<form class="tarjeta form" hx-post="/cargar" hx-swap="outerHTML">
@@ -35,43 +36,74 @@ templ FormCarga(grupos []service.Grupo, d DatosForm, exito string, problema stri
 		if problema != "" {
 			<p class="msj msj-error">{ problema }</p>
 		}
-
-		<div class="tipo">
-			<label class="tipo-opcion">
-				<input type="radio" name="tipo" value="G" checked?={ d.Tipo != "I" }/>
-				Gasto
-			</label>
-			<label class="tipo-opcion">
-				<input type="radio" name="tipo" value="I" checked?={ d.Tipo == "I" }/>
-				Ingreso
-			</label>
-		</div>
-
-		<label class="campo">
-			<span>Monto</span>
-			<input type="number" name="monto" step="0.01" min="0.01" inputmode="decimal" required value={ d.Monto }/>
-		</label>
-
-		<label class="campo">
-			<span>Descripción</span>
-			<input type="text" name="descripcion" maxlength="100" placeholder="Ej: supermercado" value={ d.Descripcion }/>
-		</label>
-
-		<label class="campo">
-			<span>Fecha</span>
-			<input type="date" name="fecha" required value={ d.Fecha }/>
-		</label>
-
-		<label class="campo">
-			<span>¿Dónde va?</span>
-			<select name="grupo">
-				<option value="" selected?={ d.Grupo == "" }>Personal</option>
-				for _, g := range grupos {
-					<option value={ strconv.Itoa(int(g.ID)) } selected?={ d.Grupo == strconv.Itoa(int(g.ID)) }>{ g.Nombre }</option>
-				}
-			</select>
-		</label>
-
+		@camposMovimiento(grupos, d)
 		<button type="submit" class="boton">Guardar</button>
 	</form>
+}
+
+// Editar es la página para cambiar o borrar un movimiento que ya existe.
+templ Editar(id int32, grupos []service.Grupo, d DatosForm) {
+	@Base("Editar", "historial") {
+		<a href="/historial" class="volver">‹ Historial</a>
+		<h1>Editar movimiento</h1>
+		@FormEditar(id, grupos, d, "")
+	}
+}
+
+// FormEditar usa los mismos campos que FormCarga, pero manda un PUT
+// y tiene además el botón de borrar.
+templ FormEditar(id int32, grupos []service.Grupo, d DatosForm, problema string) {
+	<form class="tarjeta form" hx-put={ fmt.Sprintf("/movimientos/%d", id) } hx-swap="outerHTML">
+		if problema != "" {
+			<p class="msj msj-error">{ problema }</p>
+		}
+		@camposMovimiento(grupos, d)
+		<button type="submit" class="boton">Guardar cambios</button>
+		<button
+			type="button"
+			class="boton boton-peligro"
+			hx-delete={ fmt.Sprintf("/movimientos/%d", id) }
+			hx-confirm="¿Seguro que querés borrar este movimiento?"
+		>Borrar</button>
+	</form>
+}
+
+// camposMovimiento son los campos que comparten cargar y editar.
+// Empieza con minúscula: solo lo usan los dos formularios de este archivo.
+templ camposMovimiento(grupos []service.Grupo, d DatosForm) {
+	<div class="tipo">
+		<label class="tipo-opcion">
+			<input type="radio" name="tipo" value="G" checked?={ d.Tipo != "I" }/>
+			Gasto
+		</label>
+		<label class="tipo-opcion">
+			<input type="radio" name="tipo" value="I" checked?={ d.Tipo == "I" }/>
+			Ingreso
+		</label>
+	</div>
+
+	<label class="campo">
+		<span>Monto</span>
+		<input type="number" name="monto" step="0.01" min="0.01" inputmode="decimal" required value={ d.Monto }/>
+	</label>
+
+	<label class="campo">
+		<span>Descripción</span>
+		<input type="text" name="descripcion" maxlength="100" placeholder="Ej: supermercado" value={ d.Descripcion }/>
+	</label>
+
+	<label class="campo">
+		<span>Fecha</span>
+		<input type="date" name="fecha" required value={ d.Fecha }/>
+	</label>
+
+	<label class="campo">
+		<span>¿Dónde va?</span>
+		<select name="grupo">
+			<option value="" selected?={ d.Grupo == "" }>Personal</option>
+			for _, g := range grupos {
+				<option value={ strconv.Itoa(int(g.ID)) } selected?={ d.Grupo == strconv.Itoa(int(g.ID)) }>{ g.Nombre }</option>
+			}
+		</select>
+	</label>
 }

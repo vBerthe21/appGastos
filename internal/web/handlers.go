@@ -384,14 +384,7 @@ func (h *Handler) Guardar(w http.ResponseWriter, r *http.Request) {
 	r.Form.Set("dni", strconv.Itoa(dni)) // el dni lo pone el servidor, nunca el navegador
 
 	// Lo que escribió, para devolvérselo si algo falla
-	d := vistas.DatosForm{
-		Tipo:        r.FormValue("tipo"),
-		Monto:       r.FormValue("monto"),
-		Descripcion: r.FormValue("descripcion"),
-		Fecha:       r.FormValue("fecha"),
-		Grupo:       r.FormValue("grupo"),
-	}
-
+	d := datosDelForm(r)
 	n, err := leerFormulario(r)
 	if err != nil {
 		vistas.FormCarga(grupos, d, "", "Revisá la fecha y el grupo").Render(r.Context(), w)
@@ -422,4 +415,112 @@ func (h *Handler) Ajustes(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	vistas.Ajustes(dni, e).Render(r.Context(), w)
+}
+
+// movimientoPropio lee el id de la dirección y trae el movimiento, solo si es del usuario.
+// Si algo falla, ya responde el error y devuelve ok = false.
+func (h *Handler) movimientoPropio(w http.ResponseWriter, r *http.Request, dni int32) (int32, service.NuevaTransaccion, bool) {
+	idInt, err := strconv.Atoi(r.PathValue("id"))
+	if err != nil {
+		http.Error(w, "ID inválido", http.StatusBadRequest)
+		return 0, service.NuevaTransaccion{}, false
+	}
+	id := int32(idInt)
+
+	n, err := h.svc.ObtenerTransaccion(r.Context(), id)
+	if errors.Is(err, service.ErrNoExiste) || (err == nil && n.DniUsuario != dni) {
+		http.Error(w, "No existe ese movimiento", http.StatusNotFound)
+		return 0, service.NuevaTransaccion{}, false
+	}
+	if err != nil {
+		log.Println(err)
+		http.Error(w, "Error al buscar el movimiento", http.StatusInternalServerError)
+		return 0, service.NuevaTransaccion{}, false
+	}
+	return id, n, true
+}
+
+// datosDelForm junta lo que escribió el usuario. Lo usan Guardar y GuardarEdicion.
+func datosDelForm(r *http.Request) vistas.DatosForm {
+	return vistas.DatosForm{
+		Tipo:        r.FormValue("tipo"),
+		Monto:       r.FormValue("monto"),
+		Descripcion: r.FormValue("descripcion"),
+		Fecha:       r.FormValue("fecha"),
+		Grupo:       r.FormValue("grupo"),
+	}
+}
+
+func (h *Handler) Editar(w http.ResponseWriter, r *http.Request) {
+	const dni = 22222
+	id, n, ok := h.movimientoPropio(w, r, dni)
+	if !ok {
+		return
+	}
+	grupos, err := h.svc.ListarGrupos(r.Context(), dni)
+	if err != nil {
+		log.Println(err)
+		http.Error(w, "Error al cargar el movimiento", http.StatusInternalServerError)
+		return
+	}
+
+	d := vistas.DatosForm{
+		Tipo:        n.Tipo,
+		Monto:       n.Monto,
+		Descripcion: n.Descripcion,
+		Fecha:       n.Fecha.Format("2006-01-02"),
+	}
+	if n.IDGrupo != nil {
+		d.Grupo = strconv.Itoa(int(*n.IDGrupo))
+	}
+	vistas.Editar(id, grupos, d).Render(r.Context(), w)
+}
+
+func (h *Handler) GuardarEdicion(w http.ResponseWriter, r *http.Request) {
+	const dni = 22222
+	id, _, ok := h.movimientoPropio(w, r, dni)
+	if !ok {
+		return
+	}
+	grupos, err := h.svc.ListarGrupos(r.Context(), dni)
+	if err != nil {
+		log.Println(err)
+		http.Error(w, "Error al guardar", http.StatusInternalServerError)
+		return
+	}
+
+	r.ParseForm()
+	r.Form.Set("dni", strconv.Itoa(dni))
+	d := datosDelForm(r)
+
+	n, err := leerFormulario(r)
+	if err != nil {
+		vistas.FormEditar(id, grupos, d, "Revisá la fecha y el grupo").Render(r.Context(), w)
+		return
+	}
+	err = h.svc.EditarTransaccion(r.Context(), id, n)
+	if errors.Is(err, service.ErrValidacion) {
+		vistas.FormEditar(id, grupos, d, err.Error()).Render(r.Context(), w)
+		return
+	}
+	if err != nil {
+		log.Println(err)
+		vistas.FormEditar(id, grupos, d, "No se pudo guardar, probá de nuevo").Render(r.Context(), w)
+		return
+	}
+	w.Header().Set("HX-Redirect", "/historial")
+}
+
+func (h *Handler) Borrar(w http.ResponseWriter, r *http.Request) {
+	const dni = 22222
+	id, _, ok := h.movimientoPropio(w, r, dni)
+	if !ok {
+		return
+	}
+	if err := h.svc.BorrarTransaccion(r.Context(), id); err != nil {
+		log.Println(err)
+		http.Error(w, "No se pudo borrar", http.StatusInternalServerError)
+		return
+	}
+	w.Header().Set("HX-Redirect", "/historial")
 }

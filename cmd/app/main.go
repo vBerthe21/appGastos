@@ -47,6 +47,9 @@ func main() {
 	mux.HandleFunc("GET /cargar", h.Cargar)
 	mux.HandleFunc("POST /cargar", h.Guardar)
 	mux.HandleFunc("GET /ajustes", h.Ajustes)
+	mux.HandleFunc("GET /movimientos/{id}", h.Editar)
+	mux.HandleFunc("PUT /movimientos/{id}", h.GuardarEdicion)
+	mux.HandleFunc("DELETE /movimientos/{id}", h.Borrar)
 	log.Fatal(http.ListenAndServe(":8080", mux))
 
 }

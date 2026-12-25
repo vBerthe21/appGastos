@@ -1,6 +1,10 @@
 package vistas
 
-import "github.com/vBerthe21/appGastos/internal/service"
+import (
+	"fmt"
+
+	"github.com/vBerthe21/appGastos/internal/service"
+)
 
 // tipo es el filtro elegido: "" (todos), "G" (gastos) o "I" (ingresos)
 templ Historial(movs []service.Transaccion, tipo string) {
@@ -29,12 +33,14 @@ templ Historial(movs []service.Transaccion, tipo string) {
 				</div>
 				<ul class="tarjeta lista">
 					for _, t := range m.Movs {
-						<li class="mov">
-							<div class="mov-info">
-								<span class="mov-desc">{ t.Descripcion }</span>
-								<span class="suave">{ t.Fecha.Format("02/01") } · { t.Grupo }</span>
-							</div>
-							<span class={ "monto", templ.KV("monto-ingreso", t.Tipo == "I") }>{ signo(t.Tipo) }{ pesos(t.Monto) }</span>
+						<li>
+							<a class="mov" href={ templ.URL(fmt.Sprintf("/movimientos/%d", t.ID)) }>
+								<div class="mov-info">
+									<span class="mov-desc">{ t.Descripcion }</span>
+									<span class="suave">{ t.Fecha.Format("02/01") } · { t.Grupo }</span>
+								</div>
+								<span class={ "monto", templ.KV("monto-ingreso", t.Tipo == "I") }>{ signo(t.Tipo) }{ pesos(t.Monto) }</span>
+							</a>
 						</li>
 					}
 				</ul>

@@ -47,12 +47,14 @@ templ Inicio(e service.Estado, movs []service.Transaccion) {
 		} else {
 			<ul class="tarjeta lista">
 				for _, t := range movs {
-					<li class="mov">
-						<div class="mov-info">
-							<span class="mov-desc">{ t.Descripcion }</span>
-							<span class="suave">{ t.Fecha.Format("02/01") } · { t.Grupo }</span>
-						</div>
-						<span class={ "monto", templ.KV("monto-ingreso", t.Tipo == "I") }>{ signo(t.Tipo) }{ pesos(t.Monto) }</span>
+					<li>
+							<a class="mov" href={ templ.URL(fmt.Sprintf("/movimientos/%d", t.ID)) }>
+							<div class="mov-info">
+								<span class="mov-desc">{ t.Descripcion }</span>
+								<span class="suave">{ t.Fecha.Format("02/01") } · { t.Grupo }</span>
+							</div>
+							<span class={ "monto", templ.KV("monto-ingreso", t.Tipo == "I") }>{ signo(t.Tipo) }{ pesos(t.Monto) }</span>
+							</a>
 					</li>
 				}
 			</ul>

@@ -10,6 +10,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/vBerthe21/appGastos/internal/db"
 )
@@ -174,4 +175,28 @@ func (s *Service) EditarTransaccion(ctx context.Context, id int32, n NuevaTransa
 		return fmt.Errorf("%w: transaccion %d", ErrNoExiste, id)
 	}
 	return nil
+}
+
+func (s *Service) ObtenerTransaccion(ctx context.Context, id int32) (NuevaTransaccion, error) {
+	t, err := s.q.ObtenerTransaccion(ctx, id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return NuevaTransaccion{}, fmt.Errorf("%w: transaccion %d", ErrNoExiste, id)
+	}
+	if err != nil {
+		return NuevaTransaccion{}, err
+	}
+
+	monto, _ := t.Monto.Float64Value()
+	n := NuevaTransaccion{
+		DniUsuario:  t.DniUsuario,
+		Fecha:       t.Fecha.Time,
+		Tipo:        t.Tipo,
+		Monto:       strconv.FormatFloat(monto.Float64, 'f', -1, 64), // 5000 -> "5000"
+		Descripcion: t.Descripcion.String,                            // si es NULL queda ""
+	}
+	if t.IDGrupo.Valid {
+		g := t.IDGrupo.Int32
+		n.IDGrupo = &g
+	}
+	return n, nil
 }

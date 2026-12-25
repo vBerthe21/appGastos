@@ -78,7 +78,7 @@ progress::-moz-progress-bar { background: var(--barra); border-radius: 999px; }
 
 .lista { list-style: none; padding: 0; }
 .mov { display: flex; justify-content: space-between; align-items: center; padding: 12px 20px; border-bottom: 1px solid var(--fondo); }
-.mov:last-child { border-bottom: 0; }
+.lista > li:last-child, .lista > li:last-child .mov { border-bottom: 0; }
 .mov-info { display: flex; flex-direction: column; gap: 2px; }
 .mov-desc { font-weight: 500; }
 .monto { font-weight: 600; white-space: nowrap; }
@@ -200,3 +200,10 @@ progress.etiqueta-neutra { background: var(--fondo); }
   .contenido { margin-left: 220px; margin-right: 0; max-width: none; padding: 32px 48px; }
   .contenido > * { max-width: 720px; }
 }
+
+/* ---- Editar ---- */
+
+a.mov { color: inherit; text-decoration: none; }
+.tarjeta.lista { overflow: hidden; } /* que el hover no se salga de las esquinas redondeadas */
+a.mov:hover { background: var(--fondo); }
+.boton-peligro { background: transparent; color: var(--peligro); border: 1px solid var(--peligro); }
