@@ -8,6 +8,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/vBerthe21/appGastos/internal/service"
 	"github.com/vBerthe21/appGastos/internal/web/vistas"
@@ -19,6 +21,13 @@ type Handler struct {
 
 func NewHandler(svc *service.Service) *Handler {
 	return &Handler{svc: svc}
+}
+
+// mensajeValidacion: "dato invalido: el monto tiene que ser mayor a 0" -> "El monto tiene que ser mayor a 0"
+func mensajeValidacion(err error) string {
+	msg := strings.TrimPrefix(err.Error(), service.ErrValidacion.Error()+": ")
+	letra, tam := utf8.DecodeRuneInString(msg)
+	return string(unicode.ToUpper(letra)) + msg[tam:]
 }
 
 func leerFormulario(r *http.Request) (service.NuevaTransaccion, error) {
@@ -392,7 +401,7 @@ func (h *Handler) Guardar(w http.ResponseWriter, r *http.Request) {
 	}
 	_, err = h.svc.CrearTransaccion(r.Context(), n)
 	if errors.Is(err, service.ErrValidacion) {
-		vistas.FormCarga(grupos, d, "", err.Error()).Render(r.Context(), w)
+		vistas.FormCarga(grupos, d, "", mensajeValidacion(err)).Render(r.Context(), w)
 		return
 	}
 	if err != nil {
@@ -500,7 +509,7 @@ func (h *Handler) GuardarEdicion(w http.ResponseWriter, r *http.Request) {
 	}
 	err = h.svc.EditarTransaccion(r.Context(), id, n)
 	if errors.Is(err, service.ErrValidacion) {
-		vistas.FormEditar(id, grupos, d, err.Error()).Render(r.Context(), w)
+		vistas.FormEditar(id, grupos, d, mensajeValidacion(err)).Render(r.Context(), w)
 		return
 	}
 	if err != nil {
@@ -564,7 +573,7 @@ func (h *Handler) GuardarPiso(w http.ResponseWriter, r *http.Request) {
 	}
 	err = h.svc.CambiarPiso(r.Context(), dni, &piso)
 	if errors.Is(err, service.ErrValidacion) {
-		vistas.FormPiso(valor, err.Error()).Render(r.Context(), w)
+		vistas.FormPiso(valor, mensajeValidacion(err)).Render(r.Context(), w)
 		return
 	}
 	if err != nil {
@@ -640,7 +649,7 @@ func (h *Handler) GuardarTope(w http.ResponseWriter, r *http.Request) {
 
 	err = h.svc.CambiarTope(r.Context(), dni, &service.Tope{Monto: monto, Inicio: inicio, Fin: fin})
 	if errors.Is(err, service.ErrValidacion) {
-		vistas.FormTope(montoTxt, inicioTxt, finTxt, err.Error()).Render(r.Context(), w)
+		vistas.FormTope(montoTxt, inicioTxt, finTxt, mensajeValidacion(err)).Render(r.Context(), w)
 		return
 	}
 	if err != nil {

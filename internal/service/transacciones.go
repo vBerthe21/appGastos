@@ -11,6 +11,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/vBerthe21/appGastos/internal/db"
 )
@@ -45,6 +46,16 @@ func New(q *db.Queries) *Service {
 
 var ErrValidacion = errors.New("dato invalido")
 var ErrNoExiste = errors.New("no existe")
+
+// errorDeTrigger convierte el RAISE EXCEPTION de un trigger (código P0001) en ErrValidacion.
+// Cualquier otro error lo deja como está.
+func errorDeTrigger(err error) error {
+	var pgErr *pgconn.PgError
+	if errors.As(err, &pgErr) && pgErr.Code == "P0001" {
+		return fmt.Errorf("%w: %s", ErrValidacion, pgErr.Message)
+	}
+	return err
+}
 
 // primeraMayuscula: "supermercado" -> "Supermercado". Saca los espacios de los costados.
 func primeraMayuscula(s string) string {
@@ -140,7 +151,11 @@ func (s *Service) CrearTransaccion(ctx context.Context, n NuevaTransaccion) (int
 	if err != nil {
 		return 0, err
 	}
-	return s.q.CrearTransaccion(ctx, params)
+	id, err := s.q.CrearTransaccion(ctx, params)
+	if err != nil {
+		return 0, errorDeTrigger(err)
+	}
+	return id, nil
 }
 
 func (s *Service) BorrarTransaccion(ctx context.Context, id int32) error {
@@ -168,6 +183,7 @@ func (s *Service) EditarTransaccion(ctx context.Context, id int32, n NuevaTransa
 		Monto:       params.Monto,
 		Descripcion: params.Descripcion,
 	})
+	err = errorDeTrigger(err)
 	if err != nil {
 		return err
 	}

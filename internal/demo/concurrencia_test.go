@@ -14,7 +14,7 @@ const dni = 22222
 func conectar(t *testing.T) *pgxpool.Pool {
 	url := os.Getenv("DATABASE_URL")
 	if url == "" {
-		t.Skip("falta DATABASE_URL: correr con make demo")
+		t.Skip("falta DATABASE_URL: corré los tests con make demo")
 	}
 	pool, err := pgxpool.New(context.Background(), url)
 	if err != nil {
