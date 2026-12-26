@@ -76,7 +76,7 @@ func Login(dni string, problema string) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, "\"></label> <label class=\"campo\"><span>Contraseña</span> <input type=\"password\" name=\"clave\" autocomplete=\"current-password\" required></label> <button type=\"submit\" class=\"boton\">Ingresar</button></form>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, "\"></label> <label class=\"campo\"><span>Contraseña</span> <input type=\"password\" name=\"clave\" autocomplete=\"current-password\" required></label> <button type=\"submit\" class=\"boton\">Ingresar</button></form><p class=\"pie\">¿No tenés cuenta? <a href=\"/registro\">Creá una</a></p>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

@@ -492,15 +492,8 @@ func (h *Handler) Login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	http.SetCookie(w, &http.Cookie{
-		Name:     "sesion",
-		Value:    token,
-		Path:     "/",                                 // se manda en todas las páginas
-		Expires:  time.Now().Add(30 * 24 * time.Hour), // igual que la sesión en la base
-		HttpOnly: true,                                // JavaScript no la puede leer
-		SameSite: http.SameSiteLaxMode,                // otras páginas no la pueden usar para mandar formularios
-		Secure:   false,                               // en el deploy va true: solo por HTTPS
-	})
+	ponerCookieSesion(w, token)
+
 	http.Redirect(w, r, "/", http.StatusSeeOther)
 }
 
@@ -545,4 +538,69 @@ func irALogin(w http.ResponseWriter, r *http.Request) {
 // dniDe devuelve el DNI que guardó RequiereSesion.
 func dniDe(r *http.Request) int32 {
 	return r.Context().Value(claveDni).(int32)
+}
+
+func ponerCookieSesion(w http.ResponseWriter, token string) {
+	http.SetCookie(w, &http.Cookie{
+		Name:     "sesion",
+		Value:    token,
+		Path:     "/",
+		Expires:  time.Now().Add(30 * 24 * time.Hour),
+		HttpOnly: true,
+		SameSite: http.SameSiteLaxMode,
+		Secure:   false, // en el deploy va true
+	})
+}
+
+// GET /registro
+func (h *Handler) RegistroPagina(w http.ResponseWriter, r *http.Request) {
+	vistas.Registro(vistas.DatosRegistro{}, "").Render(r.Context(), w)
+}
+
+// POST /registro: crea la cuenta y ya deja la sesión iniciada
+func (h *Handler) Registro(w http.ResponseWriter, r *http.Request) {
+	d := vistas.DatosRegistro{
+		Dni:      r.FormValue("dni"),
+		Nombre:   r.FormValue("nombre"),
+		Apellido: r.FormValue("apellido"),
+	}
+	clave := r.FormValue("clave")
+
+	dniInt, err := strconv.Atoi(d.Dni)
+	if err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		vistas.Registro(d, "El DNI tiene que ser solo números").Render(r.Context(), w)
+		return
+	}
+	err = h.svc.Registrar(r.Context(), int32(dniInt), d.Nombre, d.Apellido, clave)
+	if errors.Is(err, service.ErrValidacion) {
+		w.WriteHeader(http.StatusBadRequest)
+		vistas.Registro(d, mensajeValidacion(err)).Render(r.Context(), w)
+		return
+	}
+	if err != nil {
+		log.Println(err)
+		http.Error(w, "Error al crear la cuenta", http.StatusInternalServerError)
+		return
+	}
+
+	token, err := h.svc.IniciarSesion(r.Context(), int32(dniInt), clave)
+	if err != nil {
+		log.Println(err)
+		http.Redirect(w, r, "/login", http.StatusSeeOther) // la cuenta se creó: que ingrese a mano
+		return
+	}
+	ponerCookieSesion(w, token)
+	http.Redirect(w, r, "/", http.StatusSeeOther)
+}
+
+// POST /salir: borra la sesión de la base y la cookie del navegador
+func (h *Handler) Salir(w http.ResponseWriter, r *http.Request) {
+	if c, err := r.Cookie("sesion"); err == nil {
+		if err := h.svc.CerrarSesion(r.Context(), c.Value); err != nil {
+			log.Println(err)
+		}
+	}
+	http.SetCookie(w, &http.Cookie{Name: "sesion", Value: "", Path: "/", MaxAge: -1})
+	http.Redirect(w, r, "/login", http.StatusSeeOther)
 }

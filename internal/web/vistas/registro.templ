@@ -1,0 +1,39 @@
+package vistas
+
+// DatosRegistro: lo que escribió, para devolvérselo si hay error (menos la contraseña).
+type DatosRegistro struct {
+	Dni      string
+	Nombre   string
+	Apellido string
+}
+
+templ Registro(d DatosRegistro, problema string) {
+	@BaseSinBarra("Crear cuenta") {
+		<div class="marca">Gastos</div>
+		<h1>Crear cuenta</h1>
+		<form class="tarjeta form" method="post" action="/registro">
+			if problema != "" {
+				<p class="msj msj-error">{ problema }</p>
+			}
+			<label class="campo">
+				<span>DNI</span>
+				<input type="text" name="dni" inputmode="numeric" autocomplete="username" required autofocus value={ d.Dni }/>
+			</label>
+			<label class="campo">
+				<span>Nombre</span>
+				<input type="text" name="nombre" autocomplete="given-name" required maxlength="50" value={ d.Nombre }/>
+			</label>
+			<label class="campo">
+				<span>Apellido</span>
+				<input type="text" name="apellido" autocomplete="family-name" required maxlength="50" value={ d.Apellido }/>
+			</label>
+			<label class="campo">
+				<span>Contraseña</span>
+				<input type="password" name="clave" autocomplete="new-password" required minlength="8" maxlength="72"/>
+				<small class="suave">Al menos 8 caracteres.</small>
+			</label>
+			<button type="submit" class="boton">Crear cuenta</button>
+		</form>
+		<p class="pie">¿Ya tenés cuenta? <a href="/login">Ingresá</a></p>
+	}
+}

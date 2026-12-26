@@ -5,9 +5,12 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"errors"
+	"fmt"
 	"time"
+	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgtype"
 	"golang.org/x/crypto/bcrypt"
 
@@ -67,4 +70,32 @@ func (s *Service) UsuarioDeSesion(ctx context.Context, token string) (int32, err
 // CerrarSesion borra la sesión: el token deja de servir.
 func (s *Service) CerrarSesion(ctx context.Context, token string) error {
 	return s.q.BorrarSesion(ctx, token)
+}
+
+// Registrar crea un usuario nuevo con la contraseña hasheada.
+func (s *Service) Registrar(ctx context.Context, dni int32, nombre, apellido, clave string) error {
+	nombre = primeraMayuscula(nombre)
+	apellido = primeraMayuscula(apellido)
+	if dni <= 0 {
+		return fmt.Errorf("%w: el DNI no es válido", ErrValidacion)
+	}
+	if nombre == "" || apellido == "" {
+		return fmt.Errorf("%w: completá nombre y apellido", ErrValidacion)
+	}
+	if utf8.RuneCountInString(clave) < 8 {
+		return fmt.Errorf("%w: la contraseña tiene que tener al menos 8 caracteres", ErrValidacion)
+	}
+
+	hash, err := bcrypt.GenerateFromPassword([]byte(clave), bcrypt.DefaultCost)
+	if err != nil {
+		return err
+	}
+	err = s.q.CrearUsuario(ctx, db.CrearUsuarioParams{
+		Dni: dni, Nombre: nombre, Apellido: apellido, ClaveHash: string(hash),
+	})
+	var pgErr *pgconn.PgError
+	if errors.As(err, &pgErr) && pgErr.Code == "23505" { // clave primaria repetida
+		return fmt.Errorf("%w: ya hay un usuario con ese DNI", ErrValidacion)
+	}
+	return err
 }

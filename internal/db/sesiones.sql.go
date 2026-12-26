@@ -35,6 +35,28 @@ func (q *Queries) CrearSesion(ctx context.Context, arg CrearSesionParams) error 
 	return err
 }
 
+const crearUsuario = `-- name: CrearUsuario :exec
+INSERT INTO usuario (dni, nombre, apellido, dinero, clave_hash)
+VALUES ($1, $2, $3, 0, $4)
+`
+
+type CrearUsuarioParams struct {
+	Dni       int32
+	Nombre    string
+	Apellido  string
+	ClaveHash string
+}
+
+func (q *Queries) CrearUsuario(ctx context.Context, arg CrearUsuarioParams) error {
+	_, err := q.db.Exec(ctx, crearUsuario,
+		arg.Dni,
+		arg.Nombre,
+		arg.Apellido,
+		arg.ClaveHash,
+	)
+	return err
+}
+
 const obtenerClave = `-- name: ObtenerClave :one
 SELECT clave_hash FROM usuario WHERE dni = $1
 `

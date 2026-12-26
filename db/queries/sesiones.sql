@@ -9,3 +9,7 @@ SELECT dni FROM sesion WHERE token = $1 AND vence > now();
 
 -- name: BorrarSesion :exec
 DELETE FROM sesion WHERE token = $1;
+
+-- name: CrearUsuario :exec
+INSERT INTO usuario (dni, nombre, apellido, dinero, clave_hash)
+VALUES ($1, $2, $3, 0, $4);

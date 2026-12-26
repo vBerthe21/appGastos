@@ -35,6 +35,9 @@ func main() {
 	mux.Handle("GET /static/", http.StripPrefix("/static/", http.FileServer(http.Dir("internal/web/static"))))
 	mux.HandleFunc("GET /login", h.LoginPagina)
 	mux.HandleFunc("POST /login", h.Login)
+	mux.HandleFunc("GET /registro", h.RegistroPagina)
+	mux.HandleFunc("POST /registro", h.Registro)
+	mux.HandleFunc("POST /salir", h.Salir)
 
 	// Pantallas
 	mux.HandleFunc("GET /{$}", auth(h.Inicio))
