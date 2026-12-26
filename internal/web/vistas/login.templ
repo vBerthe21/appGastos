@@ -1,0 +1,24 @@
+package vistas
+
+// Login es la pantalla de ingreso. dni vuelve escrito si la contraseña estaba mal,
+// la contraseña nunca (por seguridad, y porque el navegador no debería guardarla en el HTML).
+templ Login(dni string, problema string) {
+	@BaseSinBarra("Ingresar") {
+		<div class="marca">Gastos</div>
+		<h1>Ingresar</h1>
+		<form class="tarjeta form" method="post" action="/login">
+			if problema != "" {
+				<p class="msj msj-error">{ problema }</p>
+			}
+			<label class="campo">
+				<span>DNI</span>
+				<input type="text" name="dni" inputmode="numeric" autocomplete="username" required autofocus value={ dni }/>
+			</label>
+			<label class="campo">
+				<span>Contraseña</span>
+				<input type="password" name="clave" autocomplete="current-password" required/>
+			</label>
+			<button type="submit" class="boton">Ingresar</button>
+		</form>
+	}
+}

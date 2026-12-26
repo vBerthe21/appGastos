@@ -1,8 +1,8 @@
 -- DOS USUARIOS, UNO CON TOPE Y PISO, OTRO SIN.
-INSERT INTO usuario (dni, nombre, apellido, dinero, piso, fecha_inicio_tope, fecha_fin_tope, monto_tope) VALUES 
-    (22222, 'Juan', 'Perez', 0, 100000, CURRENT_DATE - 3, CURRENT_DATE + 4, 50000);
-INSERT INTO usuario (dni, nombre, apellido, dinero, piso, fecha_inicio_tope, fecha_fin_tope, monto_tope) VALUES 
-    (11111, 'Ana', 'Perez', 0, NULL, NULL, NULL, NULL);
+INSERT INTO usuario (dni, nombre, apellido, dinero, piso, fecha_inicio_tope, fecha_fin_tope, monto_tope, clave_hash) VALUES 
+    (22222, 'Juan', 'Perez', 0, 100000, CURRENT_DATE - 3, CURRENT_DATE + 4, 50000, '$2a$10$y/xGRqf2cTFjfEwEjNGw..nKhNovFIQmuJps0VKsZK8m1UTzgdp4u');
+INSERT INTO usuario (dni, nombre, apellido, dinero, piso, fecha_inicio_tope, fecha_fin_tope, monto_tope, clave_hash) VALUES 
+    (11111, 'Ana', 'Perez', 0, NULL, NULL, NULL, NULL, '$2a$10$y/xGRqf2cTFjfEwEjNGw..nKhNovFIQmuJps0VKsZK8m1UTzgdp4u');
 
 
 -- UN GRUPO CASA CON LOS 2 COMO MIEMBROS.

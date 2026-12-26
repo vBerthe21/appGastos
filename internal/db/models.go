@@ -18,6 +18,12 @@ type Pertenece struct {
 	IDGrupo    int32
 }
 
+type Sesion struct {
+	Token string
+	Dni   int32
+	Vence pgtype.Timestamptz
+}
+
 type Transaccion struct {
 	ID          int32
 	DniUsuario  int32
@@ -37,6 +43,7 @@ type Usuario struct {
 	FechaInicioTope pgtype.Date
 	FechaFinTope    pgtype.Date
 	MontoTope       pgtype.Numeric
+	ClaveHash       string
 }
 
 type VistaPisoUsuario struct {

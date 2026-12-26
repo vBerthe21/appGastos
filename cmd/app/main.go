@@ -19,7 +19,6 @@ func main() {
 		log.Fatal("falta la variable DATABASE_URL")
 	}
 	pool, err := pgxpool.New(ctx, url)
-
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -30,34 +29,37 @@ func main() {
 	h := web.NewHandler(svc)
 
 	mux := http.NewServeMux()
+	auth := h.RequiereSesion
 
-	mux.HandleFunc("GET /grupos/{id}/transacciones", h.ListarTransaccionesGrupo)
-	mux.HandleFunc("GET /usuarios/{dni}/transacciones", h.ListarTransaccionesUsuario)
-	mux.HandleFunc("POST /transacciones", h.CrearTransaccion)
-	mux.HandleFunc("DELETE /transacciones/{id}", h.BorrarTransaccion)
-	mux.HandleFunc("PUT /transacciones/{id}", h.EditarTransaccion)
-	mux.HandleFunc("GET /usuarios/{dni}/estado", h.EstadoUsuario)
-	mux.HandleFunc("GET /usuarios/{dni}/grupos", h.ListarGrupos)
-	mux.HandleFunc("GET /grupos/{id}/aportes", h.ListarAportes)
+	// Públicas: no piden sesión
 	mux.Handle("GET /static/", http.StripPrefix("/static/", http.FileServer(http.Dir("internal/web/static"))))
-	mux.HandleFunc("GET /{$}", h.Inicio)
-	mux.HandleFunc("GET /grupos", h.Grupos)
-	mux.HandleFunc("GET /grupos/{id}", h.GrupoDetalle)
-	mux.HandleFunc("GET /historial", h.Historial)
-	mux.HandleFunc("GET /cargar", h.Cargar)
-	mux.HandleFunc("POST /cargar", h.Guardar)
-	mux.HandleFunc("GET /ajustes", h.Ajustes)
-	mux.HandleFunc("GET /movimientos/{id}", h.Editar)
-	mux.HandleFunc("PUT /movimientos/{id}", h.GuardarEdicion)
-	mux.HandleFunc("DELETE /movimientos/{id}", h.Borrar)
-	mux.HandleFunc("GET /ajustes/piso", h.TarjetaPiso)
-	mux.HandleFunc("GET /ajustes/piso/editar", h.EditarPiso)
-	mux.HandleFunc("PUT /ajustes/piso", h.GuardarPiso)
-	mux.HandleFunc("DELETE /ajustes/piso", h.QuitarPiso)
-	mux.HandleFunc("GET /ajustes/tope", h.TarjetaTope)
-	mux.HandleFunc("GET /ajustes/tope/editar", h.EditarTope)
-	mux.HandleFunc("PUT /ajustes/tope", h.GuardarTope)
-	mux.HandleFunc("DELETE /ajustes/tope", h.QuitarTope)
-	log.Fatal(http.ListenAndServe(":8080", mux))
+	mux.HandleFunc("GET /login", h.LoginPagina)
+	mux.HandleFunc("POST /login", h.Login)
 
+	// Pantallas
+	mux.HandleFunc("GET /{$}", auth(h.Inicio))
+	mux.HandleFunc("GET /grupos", auth(h.Grupos))
+	mux.HandleFunc("GET /grupos/{id}", auth(h.GrupoDetalle))
+	mux.HandleFunc("GET /historial", auth(h.Historial))
+	mux.HandleFunc("GET /ajustes", auth(h.Ajustes))
+
+	// Cargar, editar y borrar movimientos
+	mux.HandleFunc("GET /cargar", auth(h.Cargar))
+	mux.HandleFunc("POST /cargar", auth(h.Guardar))
+	mux.HandleFunc("GET /movimientos/{id}", auth(h.Editar))
+	mux.HandleFunc("PUT /movimientos/{id}", auth(h.GuardarEdicion))
+	mux.HandleFunc("DELETE /movimientos/{id}", auth(h.Borrar))
+
+	// Piso y tope
+	mux.HandleFunc("GET /ajustes/piso", auth(h.TarjetaPiso))
+	mux.HandleFunc("GET /ajustes/piso/editar", auth(h.EditarPiso))
+	mux.HandleFunc("PUT /ajustes/piso", auth(h.GuardarPiso))
+	mux.HandleFunc("DELETE /ajustes/piso", auth(h.QuitarPiso))
+	mux.HandleFunc("GET /ajustes/tope", auth(h.TarjetaTope))
+	mux.HandleFunc("GET /ajustes/tope/editar", auth(h.EditarTope))
+	mux.HandleFunc("PUT /ajustes/tope", auth(h.GuardarTope))
+	mux.HandleFunc("DELETE /ajustes/tope", auth(h.QuitarTope))
+
+	log.Println("escuchando en http://localhost:8080")
+	log.Fatal(http.ListenAndServe(":8080", mux))
 }

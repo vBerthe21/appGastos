@@ -1,8 +1,8 @@
 package web
 
 import (
+	"context"
 	"errors"
-	"fmt"
 	"log"
 	"net/http"
 	"strconv"
@@ -61,216 +61,8 @@ func leerFormulario(r *http.Request) (service.NuevaTransaccion, error) {
 	}, nil
 }
 
-func (h *Handler) ListarTransaccionesGrupo(w http.ResponseWriter, r *http.Request) {
-	id := r.PathValue("id")
-	idInt, err := strconv.ParseInt(id, 10, 32)
-	if err != nil {
-		http.Error(w, "ID inválido", http.StatusBadRequest)
-		return
-	}
-	filas, err := h.svc.ListarPorGrupo(r.Context(), int32(idInt))
-	if err != nil {
-		log.Println(err)
-		http.Error(w, "Error al listar transacciones", http.StatusInternalServerError)
-		return
-	}
-
-	for _, t := range filas {
-		fmt.Fprintf(w, "%d | %s | %s %s | %s | %.2f | %s\n",
-			t.ID,
-			t.Fecha.Format("02/01/2006"),
-			t.Nombre,
-			t.Apellido,
-			t.Tipo,
-			t.Monto,
-			t.Descripcion)
-	}
-}
-
-func (h *Handler) ListarTransaccionesUsuario(w http.ResponseWriter, r *http.Request) {
-	dni := r.PathValue("dni")
-	dniInt, err := strconv.ParseInt(dni, 10, 32)
-	if err != nil {
-		http.Error(w, "DNI inválido", http.StatusBadRequest)
-		return
-	}
-	filas, err := h.svc.ListarPorUsuario(r.Context(), int32(dniInt))
-	if err != nil {
-		log.Println(err)
-		http.Error(w, "Error al listar transacciones", http.StatusInternalServerError)
-		return
-	}
-
-	for _, t := range filas {
-		fmt.Fprintf(w, "%d | %s | %s %s | %s | %.2f | %s | %s\n",
-			t.ID,
-			t.Fecha.Format("02/01/2006"),
-			t.Nombre,
-			t.Apellido,
-			t.Tipo,
-			t.Monto,
-			t.Descripcion,
-			t.Grupo)
-	}
-}
-
-func (h *Handler) CrearTransaccion(w http.ResponseWriter, r *http.Request) {
-	n, err := leerFormulario(r)
-	if err != nil {
-		http.Error(w, err.Error(), http.StatusBadRequest)
-		return
-	}
-
-	id, err := h.svc.CrearTransaccion(r.Context(), n)
-	if err != nil {
-		if errors.Is(err, service.ErrValidacion) {
-			http.Error(w, err.Error(), http.StatusBadRequest)
-			return
-		}
-		log.Println(err)
-		http.Error(w, "Error al crear la transacción", http.StatusInternalServerError)
-		return
-	}
-
-	w.WriteHeader(http.StatusCreated)
-	fmt.Fprintf(w, "Transacción creada con id %d\n", id)
-}
-
-func (h *Handler) BorrarTransaccion(w http.ResponseWriter, r *http.Request) {
-	id := r.PathValue("id")
-	idInt, err := strconv.ParseInt(id, 10, 32)
-	if err != nil {
-		http.Error(w, "ID inválido", http.StatusBadRequest)
-		return
-	}
-	err = h.svc.BorrarTransaccion(r.Context(), int32(idInt))
-
-	if err != nil {
-		if errors.Is(err, service.ErrNoExiste) {
-			http.Error(w, err.Error(), http.StatusNotFound)
-			return
-		}
-		log.Println(err)
-		http.Error(w, "Error al borrar la transacción", http.StatusInternalServerError)
-		return
-	}
-	w.WriteHeader(http.StatusNoContent)
-}
-
-func (h *Handler) EditarTransaccion(w http.ResponseWriter, r *http.Request) {
-	id, err := strconv.ParseInt(r.PathValue("id"), 10, 32)
-	if err != nil {
-		http.Error(w, "ID inválido", http.StatusBadRequest)
-		return
-	}
-
-	n, err := leerFormulario(r)
-	if err != nil {
-		http.Error(w, err.Error(), http.StatusBadRequest)
-		return
-	}
-
-	err = h.svc.EditarTransaccion(r.Context(), int32(id), n)
-	if err != nil {
-		if errors.Is(err, service.ErrValidacion) {
-			http.Error(w, err.Error(), http.StatusBadRequest)
-			return
-		}
-		if errors.Is(err, service.ErrNoExiste) {
-			http.Error(w, err.Error(), http.StatusNotFound)
-			return
-		}
-		log.Println(err)
-		http.Error(w, "Error al editar la transacción", http.StatusInternalServerError)
-		return
-	}
-
-	w.WriteHeader(http.StatusNoContent)
-}
-
-func (h *Handler) EstadoUsuario(w http.ResponseWriter, r *http.Request) {
-	dni, err := strconv.ParseInt(r.PathValue("dni"), 10, 32)
-	if err != nil {
-		http.Error(w, "DNI inválido", http.StatusBadRequest)
-		return
-	}
-
-	e, err := h.svc.EstadoUsuario(r.Context(), int32(dni))
-	if err != nil {
-		if errors.Is(err, service.ErrNoExiste) {
-			http.Error(w, err.Error(), http.StatusNotFound)
-			return
-		}
-		log.Println(err)
-		http.Error(w, "Error al obtener el estado", http.StatusInternalServerError)
-		return
-	}
-
-	fmt.Fprintf(w, "%s %s | dinero: %.2f\n", e.Nombre, e.Apellido, e.Dinero)
-
-	if e.Piso != nil {
-		fmt.Fprintf(w, "piso: %s (%.2f)\n", e.EstadoPiso, *e.Piso)
-	} else {
-		fmt.Fprintf(w, "piso: %s\n", e.EstadoPiso)
-	}
-
-	if e.MontoTope != nil {
-		fmt.Fprintf(w, "tope: %s (gastado %.2f de %.2f)\n", e.EstadoTope, e.Gastado, *e.MontoTope)
-	} else {
-		fmt.Fprintf(w, "tope: %s\n", e.EstadoTope)
-	}
-}
-
-func (h *Handler) ListarGrupos(w http.ResponseWriter, r *http.Request) {
-	dni, err := strconv.ParseInt(r.PathValue("dni"), 10, 32)
-	if err != nil {
-		http.Error(w, "DNI inválido", http.StatusBadRequest)
-		return
-	}
-
-	grupos, err := h.svc.ListarGrupos(r.Context(), int32(dni))
-	if err != nil {
-		log.Println(err)
-		http.Error(w, "Error al listar los grupos", http.StatusInternalServerError)
-		return
-	}
-
-	if len(grupos) == 0 {
-		fmt.Fprintln(w, "No estás en ningún grupo")
-		return
-	}
-	for _, g := range grupos {
-		fmt.Fprintf(w, "%d | %s | gastado este mes: %.2f | vos: %.2f\n",
-			g.ID, g.Nombre, g.GastadoMes, g.AporteUsuario)
-	}
-}
-
-func (h *Handler) ListarAportes(w http.ResponseWriter, r *http.Request) {
-	id := r.PathValue("id")
-	idInt, err := strconv.ParseInt(id, 10, 32)
-	if err != nil {
-		http.Error(w, "ID inválido", http.StatusBadRequest)
-		return
-	}
-	aportes, err := h.svc.ListarAportes(r.Context(), int32(idInt))
-	if err != nil {
-		log.Println(err)
-		http.Error(w, "Error al listar los aportes", http.StatusInternalServerError)
-		return
-	}
-
-	if len(aportes) == 0 {
-		fmt.Fprintln(w, "El grupo no existe o no tiene miembros")
-		return
-	}
-	for _, a := range aportes {
-		fmt.Fprintf(w, "%s | gastado este mes: %.2f\n",
-			a.Nombre, a.GastadoMes)
-	}
-}
-
 func (h *Handler) Inicio(w http.ResponseWriter, r *http.Request) {
-	const dni = 22222 // fijo hasta que haya login
+	dni := dniDe(r) // fijo hasta que haya login
 
 	e, err := h.svc.EstadoUsuario(r.Context(), dni)
 	if err != nil {
@@ -291,7 +83,7 @@ func (h *Handler) Inicio(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) Grupos(w http.ResponseWriter, r *http.Request) {
-	const dni = 22222
+	dni := dniDe(r)
 	grupos, err := h.svc.ListarGrupos(r.Context(), dni)
 	if err != nil {
 		log.Println(err)
@@ -302,7 +94,7 @@ func (h *Handler) Grupos(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) GrupoDetalle(w http.ResponseWriter, r *http.Request) {
-	const dni = 22222
+	dni := dniDe(r)
 	idInt, err := strconv.Atoi(r.PathValue("id"))
 	if err != nil {
 		http.Error(w, "ID inválido", http.StatusBadRequest)
@@ -344,7 +136,7 @@ func (h *Handler) GrupoDetalle(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) Historial(w http.ResponseWriter, r *http.Request) {
-	const dni = 22222
+	dni := dniDe(r)
 	tipo := strings.ToUpper(r.URL.Query().Get("tipo")) // "", "G" o "I"
 
 	movs, err := h.svc.ListarPorUsuario(r.Context(), dni)
@@ -369,7 +161,7 @@ func (h *Handler) Historial(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) Cargar(w http.ResponseWriter, r *http.Request) {
-	const dni = 22222
+	dni := dniDe(r)
 	grupos, err := h.svc.ListarGrupos(r.Context(), dni)
 	if err != nil {
 		log.Println(err)
@@ -381,7 +173,7 @@ func (h *Handler) Cargar(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) Guardar(w http.ResponseWriter, r *http.Request) {
-	const dni = 22222
+	dni := dniDe(r)
 	grupos, err := h.svc.ListarGrupos(r.Context(), dni)
 	if err != nil {
 		log.Println(err)
@@ -390,7 +182,7 @@ func (h *Handler) Guardar(w http.ResponseWriter, r *http.Request) {
 	}
 
 	r.ParseForm()
-	r.Form.Set("dni", strconv.Itoa(dni)) // el dni lo pone el servidor, nunca el navegador
+	r.Form.Set("dni", strconv.Itoa(int(dni))) // el dni lo pone el servidor, nunca el navegador
 
 	// Lo que escribió, para devolvérselo si algo falla
 	d := datosDelForm(r)
@@ -416,7 +208,7 @@ func (h *Handler) Guardar(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) Ajustes(w http.ResponseWriter, r *http.Request) {
-	const dni = 22222
+	dni := dniDe(r)
 	e, err := h.svc.EstadoUsuario(r.Context(), dni)
 	if err != nil {
 		log.Println(err)
@@ -461,7 +253,7 @@ func datosDelForm(r *http.Request) vistas.DatosForm {
 }
 
 func (h *Handler) Editar(w http.ResponseWriter, r *http.Request) {
-	const dni = 22222
+	dni := dniDe(r)
 	id, n, ok := h.movimientoPropio(w, r, dni)
 	if !ok {
 		return
@@ -486,7 +278,7 @@ func (h *Handler) Editar(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) GuardarEdicion(w http.ResponseWriter, r *http.Request) {
-	const dni = 22222
+	dni := dniDe(r)
 	id, _, ok := h.movimientoPropio(w, r, dni)
 	if !ok {
 		return
@@ -499,7 +291,7 @@ func (h *Handler) GuardarEdicion(w http.ResponseWriter, r *http.Request) {
 	}
 
 	r.ParseForm()
-	r.Form.Set("dni", strconv.Itoa(dni))
+	r.Form.Set("dni", strconv.Itoa(int(dni)))
 	d := datosDelForm(r)
 
 	n, err := leerFormulario(r)
@@ -521,7 +313,7 @@ func (h *Handler) GuardarEdicion(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) Borrar(w http.ResponseWriter, r *http.Request) {
-	const dni = 22222
+	dni := dniDe(r)
 	id, _, ok := h.movimientoPropio(w, r, dni)
 	if !ok {
 		return
@@ -536,7 +328,7 @@ func (h *Handler) Borrar(w http.ResponseWriter, r *http.Request) {
 
 // GET /ajustes/piso: la tarjeta (la usa "Cancelar")
 func (h *Handler) TarjetaPiso(w http.ResponseWriter, r *http.Request) {
-	const dni = 22222
+	dni := dniDe(r)
 	e, err := h.svc.EstadoUsuario(r.Context(), dni)
 	if err != nil {
 		log.Println(err)
@@ -548,7 +340,7 @@ func (h *Handler) TarjetaPiso(w http.ResponseWriter, r *http.Request) {
 
 // GET /ajustes/piso/editar: el formulario, con el piso actual ya escrito
 func (h *Handler) EditarPiso(w http.ResponseWriter, r *http.Request) {
-	const dni = 22222
+	dni := dniDe(r)
 	e, err := h.svc.EstadoUsuario(r.Context(), dni)
 	if err != nil {
 		log.Println(err)
@@ -564,7 +356,7 @@ func (h *Handler) EditarPiso(w http.ResponseWriter, r *http.Request) {
 
 // PUT /ajustes/piso: guarda y devuelve la tarjeta actualizada
 func (h *Handler) GuardarPiso(w http.ResponseWriter, r *http.Request) {
-	const dni = 22222
+	dni := dniDe(r)
 	valor := r.FormValue("piso")
 	piso, err := strconv.ParseFloat(valor, 64)
 	if err != nil {
@@ -586,7 +378,7 @@ func (h *Handler) GuardarPiso(w http.ResponseWriter, r *http.Request) {
 
 // DELETE /ajustes/piso: lo quita y devuelve la tarjeta vacía
 func (h *Handler) QuitarPiso(w http.ResponseWriter, r *http.Request) {
-	const dni = 22222
+	dni := dniDe(r)
 	if err := h.svc.CambiarPiso(r.Context(), dni, nil); err != nil {
 		log.Println(err)
 		http.Error(w, "No se pudo quitar el piso", http.StatusInternalServerError)
@@ -597,7 +389,7 @@ func (h *Handler) QuitarPiso(w http.ResponseWriter, r *http.Request) {
 
 // GET /ajustes/tope
 func (h *Handler) TarjetaTope(w http.ResponseWriter, r *http.Request) {
-	const dni = 22222
+	dni := dniDe(r)
 	e, err := h.svc.EstadoUsuario(r.Context(), dni)
 	if err != nil {
 		log.Println(err)
@@ -609,7 +401,7 @@ func (h *Handler) TarjetaTope(w http.ResponseWriter, r *http.Request) {
 
 // GET /ajustes/tope/editar
 func (h *Handler) EditarTope(w http.ResponseWriter, r *http.Request) {
-	const dni = 22222
+	dni := dniDe(r)
 	e, err := h.svc.EstadoUsuario(r.Context(), dni)
 	if err != nil {
 		log.Println(err)
@@ -630,7 +422,7 @@ func (h *Handler) EditarTope(w http.ResponseWriter, r *http.Request) {
 
 // PUT /ajustes/tope
 func (h *Handler) GuardarTope(w http.ResponseWriter, r *http.Request) {
-	const dni = 22222
+	dni := dniDe(r)
 	montoTxt := r.FormValue("monto")
 	inicioTxt := r.FormValue("inicio")
 	finTxt := r.FormValue("fin")
@@ -662,11 +454,95 @@ func (h *Handler) GuardarTope(w http.ResponseWriter, r *http.Request) {
 
 // DELETE /ajustes/tope
 func (h *Handler) QuitarTope(w http.ResponseWriter, r *http.Request) {
-	const dni = 22222
+	dni := dniDe(r)
 	if err := h.svc.CambiarTope(r.Context(), dni, nil); err != nil {
 		log.Println(err)
 		http.Error(w, "No se pudo quitar el tope", http.StatusInternalServerError)
 		return
 	}
 	h.TarjetaTope(w, r)
+}
+
+// GET /login
+func (h *Handler) LoginPagina(w http.ResponseWriter, r *http.Request) {
+	vistas.Login("", "").Render(r.Context(), w)
+}
+
+// POST /login
+func (h *Handler) Login(w http.ResponseWriter, r *http.Request) {
+	dniTxt := r.FormValue("dni")
+	clave := r.FormValue("clave")
+
+	dniInt, err := strconv.Atoi(dniTxt)
+	if err != nil {
+		w.WriteHeader(http.StatusUnauthorized)
+		vistas.Login(dniTxt, "DNI o contraseña incorrectos").Render(r.Context(), w)
+		return
+	}
+
+	token, err := h.svc.IniciarSesion(r.Context(), int32(dniInt), clave)
+	if errors.Is(err, service.ErrCredenciales) {
+		w.WriteHeader(http.StatusUnauthorized)
+		vistas.Login(dniTxt, "DNI o contraseña incorrectos").Render(r.Context(), w)
+		return
+	}
+	if err != nil {
+		log.Println(err)
+		http.Error(w, "Error al ingresar", http.StatusInternalServerError)
+		return
+	}
+
+	http.SetCookie(w, &http.Cookie{
+		Name:     "sesion",
+		Value:    token,
+		Path:     "/",                                 // se manda en todas las páginas
+		Expires:  time.Now().Add(30 * 24 * time.Hour), // igual que la sesión en la base
+		HttpOnly: true,                                // JavaScript no la puede leer
+		SameSite: http.SameSiteLaxMode,                // otras páginas no la pueden usar para mandar formularios
+		Secure:   false,                               // en el deploy va true: solo por HTTPS
+	})
+	http.Redirect(w, r, "/", http.StatusSeeOther)
+}
+
+// claveCtx es un tipo propio para la clave del contexto, así no choca con claves de otras librerías.
+type claveCtx string
+
+const claveDni claveCtx = "dni"
+
+// RequiereSesion envuelve un handler: si no hay sesión válida, manda a /login.
+// Si la hay, guarda el DNI en el contexto del pedido y llama al handler.
+func (h *Handler) RequiereSesion(siguiente http.HandlerFunc) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		c, err := r.Cookie("sesion")
+		if err != nil { // no hay cookie
+			irALogin(w, r)
+			return
+		}
+		dni, err := h.svc.UsuarioDeSesion(r.Context(), c.Value)
+		if errors.Is(err, service.ErrNoExiste) { // token inventado o vencido
+			irALogin(w, r)
+			return
+		}
+		if err != nil {
+			log.Println(err)
+			http.Error(w, "Error al revisar la sesión", http.StatusInternalServerError)
+			return
+		}
+		ctx := context.WithValue(r.Context(), claveDni, dni)
+		siguiente(w, r.WithContext(ctx))
+	}
+}
+
+// irALogin redirige: con HX-Redirect si el pedido vino de HTMX, con un redirect común si no.
+func irALogin(w http.ResponseWriter, r *http.Request) {
+	if r.Header.Get("HX-Request") == "true" {
+		w.Header().Set("HX-Redirect", "/login")
+		return
+	}
+	http.Redirect(w, r, "/login", http.StatusSeeOther)
+}
+
+// dniDe devuelve el DNI que guardó RequiereSesion.
+func dniDe(r *http.Request) int32 {
+	return r.Context().Value(claveDni).(int32)
 }

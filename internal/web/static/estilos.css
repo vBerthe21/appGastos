@@ -220,3 +220,8 @@ a.mov:hover { background: var(--fondo); }
   border: 1px solid var(--acento); background: transparent; color: var(--acento);
 }
 .boton-chico-peligro { border-color: var(--peligro); color: var(--peligro); }
+
+/* ---- Ingresar / registrarse ---- */
+
+.contenido.contenido-angosto { max-width: 420px; margin: 0 auto; padding-top: 12vh; }
+.marca { font-size: 28px; font-weight: 800; color: var(--acento); margin-bottom: 8px; }

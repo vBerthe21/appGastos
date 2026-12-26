@@ -7,6 +7,7 @@ CREATE TABLE usuario(
     fecha_inicio_tope date,
     fecha_fin_tope date,
     monto_tope numeric(12,2),
+    clave_hash TEXT NOT NULL,
 
     CONSTRAINT chk_fechas CHECK (fecha_inicio_tope <= fecha_fin_tope),
 
@@ -132,3 +133,9 @@ as estado_tope
 FROM usuario
 LEFT JOIN transaccion t ON usuario.dni = t.dni_usuario AND t.fecha BETWEEN fecha_inicio_tope AND fecha_fin_tope AND t.tipo = 'G'
 GROUP BY usuario.dni;
+
+CREATE TABLE sesion (
+    token      TEXT PRIMARY KEY,
+    dni        INT NOT NULL REFERENCES usuario(dni) ON DELETE CASCADE,
+    vence      TIMESTAMPTZ NOT NULL
+);
