@@ -52,6 +52,8 @@ func main() {
 	mux.HandleFunc("GET /movimientos/{id}", auth(h.Editar))
 	mux.HandleFunc("PUT /movimientos/{id}", auth(h.GuardarEdicion))
 	mux.HandleFunc("DELETE /movimientos/{id}", auth(h.Borrar))
+	mux.HandleFunc("POST /grupos", auth(h.CrearGrupo))
+	mux.HandleFunc("POST /grupos/{id}/miembros", auth(h.AgregarMiembro))
 
 	// Piso y tope
 	mux.HandleFunc("GET /ajustes/piso", auth(h.TarjetaPiso))

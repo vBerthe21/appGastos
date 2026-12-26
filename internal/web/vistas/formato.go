@@ -9,6 +9,11 @@ import (
 
 // pesos formatea un monto al estilo argentino: 89000 -> "$ 89.000", 1500.5 -> "$ 1.500,50".
 func pesos(v float64) string {
+	signo := ""
+	if v < 0 {
+		signo = "− " // el número negativo se formatea como positivo y el signo va adelante del $
+		v = -v
+	}
 	entero := int64(v)
 	centavos := int64(math.Round((v - float64(entero)) * 100))
 	if centavos == 100 {
@@ -25,7 +30,7 @@ func pesos(v float64) string {
 		b.WriteRune(c)
 	}
 
-	res := "$ " + b.String()
+	res := signo + "$ " + b.String()
 	if centavos != 0 {
 		res += fmt.Sprintf(",%02d", centavos)
 	}

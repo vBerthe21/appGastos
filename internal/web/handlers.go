@@ -3,6 +3,7 @@ package web
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log"
 	"net/http"
 	"strconv"
@@ -90,49 +91,46 @@ func (h *Handler) Grupos(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Error al cargar los grupos", http.StatusInternalServerError)
 		return
 	}
-	vistas.Grupos(grupos).Render(r.Context(), w)
+	vistas.Grupos(grupos, len(grupos) == 0).Render(r.Context(), w)
+}
+
+// POST /grupos
+func (h *Handler) CrearGrupo(w http.ResponseWriter, r *http.Request) {
+	dni := dniDe(r)
+	nombre := r.FormValue("nombre")
+
+	id, err := h.svc.CrearGrupo(r.Context(), dni, nombre)
+	if errors.Is(err, service.ErrValidacion) {
+		vistas.FormNuevoGrupo(nombre, mensajeValidacion(err)).Render(r.Context(), w)
+		return
+	}
+	if err != nil {
+		log.Println(err)
+		vistas.FormNuevoGrupo(nombre, "No se pudo crear el grupo, probá de nuevo").Render(r.Context(), w)
+		return
+	}
+	w.Header().Set("HX-Redirect", fmt.Sprintf("/grupos/%d", id))
 }
 
 func (h *Handler) GrupoDetalle(w http.ResponseWriter, r *http.Request) {
 	dni := dniDe(r)
-	idInt, err := strconv.Atoi(r.PathValue("id"))
-	if err != nil {
-		http.Error(w, "ID inválido", http.StatusBadRequest)
+	g, ok := h.grupoPropio(w, r, dni)
+	if !ok {
 		return
 	}
-	id := int32(idInt)
-
-	// Buscamos el grupo entre los del usuario: si no es suyo, no lo ve
-	grupos, err := h.svc.ListarGrupos(r.Context(), dni)
+	aportes, err := h.svc.ListarAportes(r.Context(), g.ID)
 	if err != nil {
 		log.Println(err)
 		http.Error(w, "Error al cargar el grupo", http.StatusInternalServerError)
 		return
 	}
-	var grupo *service.Grupo
-	for i := range grupos {
-		if grupos[i].ID == id {
-			grupo = &grupos[i]
-		}
-	}
-	if grupo == nil {
-		http.Error(w, "No existe ese grupo", http.StatusNotFound)
-		return
-	}
-
-	aportes, err := h.svc.ListarAportes(r.Context(), id)
+	movs, err := h.svc.ListarPorGrupo(r.Context(), g.ID)
 	if err != nil {
 		log.Println(err)
 		http.Error(w, "Error al cargar el grupo", http.StatusInternalServerError)
 		return
 	}
-	movs, err := h.svc.ListarPorGrupo(r.Context(), id)
-	if err != nil {
-		log.Println(err)
-		http.Error(w, "Error al cargar el grupo", http.StatusInternalServerError)
-		return
-	}
-	vistas.GrupoDetalle(*grupo, aportes, movs).Render(r.Context(), w)
+	vistas.GrupoDetalle(g, aportes, movs).Render(r.Context(), w)
 }
 
 func (h *Handler) Historial(w http.ResponseWriter, r *http.Request) {
@@ -603,4 +601,60 @@ func (h *Handler) Salir(w http.ResponseWriter, r *http.Request) {
 	}
 	http.SetCookie(w, &http.Cookie{Name: "sesion", Value: "", Path: "/", MaxAge: -1})
 	http.Redirect(w, r, "/login", http.StatusSeeOther)
+}
+
+// grupoPropio lee el id de la dirección y devuelve el grupo solo si el usuario es miembro.
+func (h *Handler) grupoPropio(w http.ResponseWriter, r *http.Request, dni int32) (service.Grupo, bool) {
+	idInt, err := strconv.Atoi(r.PathValue("id"))
+	if err != nil {
+		http.Error(w, "ID inválido", http.StatusBadRequest)
+		return service.Grupo{}, false
+	}
+	grupos, err := h.svc.ListarGrupos(r.Context(), dni)
+	if err != nil {
+		log.Println(err)
+		http.Error(w, "Error al cargar el grupo", http.StatusInternalServerError)
+		return service.Grupo{}, false
+	}
+	for _, g := range grupos {
+		if g.ID == int32(idInt) {
+			return g, true
+		}
+	}
+	http.Error(w, "No existe ese grupo", http.StatusNotFound)
+	return service.Grupo{}, false
+}
+
+// POST /grupos/{id}/miembros
+func (h *Handler) AgregarMiembro(w http.ResponseWriter, r *http.Request) {
+	dni := dniDe(r)
+	g, ok := h.grupoPropio(w, r, dni) // solo un miembro puede agregar gente
+	if !ok {
+		return
+	}
+
+	exito, problema := "", ""
+	nuevo, err := strconv.Atoi(r.FormValue("dni"))
+	if err != nil {
+		problema = "El DNI tiene que ser solo números"
+	} else {
+		err = h.svc.AgregarMiembro(r.Context(), g.ID, int32(nuevo))
+		switch {
+		case errors.Is(err, service.ErrValidacion):
+			problema = mensajeValidacion(err)
+		case err != nil:
+			log.Println(err)
+			problema = "No se pudo agregar, probá de nuevo"
+		default:
+			exito = "Listo, ya está en el grupo"
+		}
+	}
+
+	aportes, err := h.svc.ListarAportes(r.Context(), g.ID)
+	if err != nil {
+		log.Println(err)
+		http.Error(w, "Error al cargar los miembros", http.StatusInternalServerError)
+		return
+	}
+	vistas.Miembros(g.ID, aportes, exito, problema).Render(r.Context(), w)
 }

@@ -1,6 +1,14 @@
 package service
 
-import "context"
+import (
+	"context"
+	"errors"
+	"fmt"
+	"unicode/utf8"
+
+	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/vBerthe21/appGastos/internal/db"
+)
 
 type Grupo struct {
 	ID            int32
@@ -61,4 +69,31 @@ func (s *Service) ListarAportes(ctx context.Context, idGrupo int32) ([]Aporte, e
 		})
 	}
 	return aportes, nil
+}
+
+// CrearGrupo crea el grupo con el usuario como primer miembro y devuelve su id.
+func (s *Service) CrearGrupo(ctx context.Context, dni int32, nombre string) (int32, error) {
+	nombre = primeraMayuscula(nombre)
+	if nombre == "" {
+		return 0, fmt.Errorf("%w: el grupo necesita un nombre", ErrValidacion)
+	}
+	if utf8.RuneCountInString(nombre) > 50 {
+		return 0, fmt.Errorf("%w: el nombre puede tener hasta 50 letras", ErrValidacion)
+	}
+	return s.q.CrearGrupo(ctx, db.CrearGrupoParams{Nombre: nombre, Dni: dni})
+}
+
+// AgregarMiembro suma a alguien a un grupo.
+func (s *Service) AgregarMiembro(ctx context.Context, idGrupo, dni int32) error {
+	err := s.q.AgregarMiembro(ctx, db.AgregarMiembroParams{DniUsuario: dni, IDGrupo: idGrupo})
+	var pgErr *pgconn.PgError
+	if errors.As(err, &pgErr) {
+		switch pgErr.Code {
+		case "23503": // clave foránea: ese DNI no está en usuario
+			return fmt.Errorf("%w: no hay ningún usuario con ese DNI", ErrValidacion)
+		case "23505": // clave primaria repetida: ya es miembro
+			return fmt.Errorf("%w: esa persona ya está en el grupo", ErrValidacion)
+		}
+	}
+	return err
 }

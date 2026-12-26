@@ -6,13 +6,17 @@ import (
 	"github.com/vBerthe21/appGastos/internal/service"
 )
 
-templ Grupos(grupos []service.Grupo) {
+templ Grupos(grupos []service.Grupo, abrirNuevo bool) {
 	@Base("Grupos", "grupos") {
 		<h1>Grupos</h1>
 		<p class="suave intro">Los gastos que cargues en un grupo los ven todos sus miembros.</p>
 		if len(grupos) == 0 {
 			<p class="suave">Todavía no estás en ningún grupo.</p>
 		}
+		<details class="nuevo-grupo" open?={ abrirNuevo }>
+			<summary class="boton-chico">+ Nuevo grupo</summary>
+			@FormNuevoGrupo("", "")
+		</details>
 		for _, g := range grupos {
 			<a class="tarjeta grupo" href={ templ.URL(fmt.Sprintf("/grupos/%d", g.ID)) }>
 				<span class="grupo-nombre">{ g.Nombre }</span>
@@ -37,15 +41,8 @@ templ GrupoDetalle(g service.Grupo, aportes []service.Aporte, movs []service.Tra
 		<section class="tarjeta">
 			<p class="suave">Gastado este mes</p>
 			<p class="dinero">{ pesos(g.GastadoMes) }</p>
-			<ul class="aportes">
-				for _, a := range aportes {
-					<li class="fila">
-						<span>{ a.Nombre } { a.Apellido }</span>
-						<span>{ pesos(a.GastadoMes) }</span>
-					</li>
-				}
-			</ul>
 		</section>
+		@Miembros(g.ID, aportes, "", "")
 
 		<h2>Movimientos del grupo</h2>
 		if len(movs) == 0 {
@@ -64,4 +61,50 @@ templ GrupoDetalle(g service.Grupo, aportes []service.Aporte, movs []service.Tra
 			</ul>
 		}
 	}
+}
+
+// FormNuevoGrupo va adentro de un <details>: el navegador lo muestra u oculta
+// al tocar "+ Nuevo grupo", sin pedirle nada al servidor ni usar JavaScript.
+templ FormNuevoGrupo(nombre string, problema string) {
+	<form class="tarjeta form" hx-post="/grupos" hx-swap="outerHTML">
+		if problema != "" {
+			<p class="msj msj-error">{ problema }</p>
+		}
+		<label class="campo">
+			<span>Nombre del grupo</span>
+			<input type="text" name="nombre" maxlength="50" placeholder="Ej: Casa, Viaje a Córdoba" required value={ nombre }/>
+		</label>
+		<button type="submit" class="boton">Crear grupo</button>
+	</form>
+}
+
+// Miembros es la tarjeta con la gente del grupo y el formulario para agregar.
+// Al agregar, HTMX reemplaza esta tarjeta entera (id="miembros") con la respuesta.
+templ Miembros(idGrupo int32, aportes []service.Aporte, exito string, problema string) {
+	<section class="tarjeta" id="miembros">
+		<div class="ajuste-titulo">Miembros</div>
+		<ul class="aportes">
+			for _, a := range aportes {
+				<li class="fila">
+					<span>{ a.Nombre } { a.Apellido }</span>
+					<span class="suave">{ pesos(a.GastadoMes) } este mes</span>
+				</li>
+			}
+		</ul>
+		if exito != "" {
+			<p class="msj msj-ok">{ exito }</p>
+		}
+		if problema != "" {
+			<p class="msj msj-error">{ problema }</p>
+		}
+		<form
+			class="agregar"
+			hx-post={ fmt.Sprintf("/grupos/%d/miembros", idGrupo) }
+			hx-target="#miembros"
+			hx-swap="outerHTML"
+		>
+			<input type="text" name="dni" inputmode="numeric" placeholder="DNI de la persona" required/>
+			<button type="submit" class="boton-chico">Agregar</button>
+		</form>
+	</section>
 }

@@ -228,3 +228,19 @@ a.mov:hover { background: var(--fondo); }
 .pie { text-align: center; margin-top: 16px; }
 .pie a { color: var(--acento); font-weight: 600; }
 .boton-ancho { width: 100%; margin-top: 8px; }
+
+/* ---- Nuevo grupo ---- */
+
+.nuevo-grupo { margin-bottom: 16px; }
+.nuevo-grupo summary { display: inline-block; list-style: none; margin-bottom: 12px; }
+.nuevo-grupo summary::-webkit-details-marker { display: none; }
+.nuevo-grupo[open] summary { opacity: .6; }
+
+/* ---- Miembros del grupo ---- */
+
+#miembros .msj { margin-top: 12px; }
+.agregar { display: flex; gap: 8px; margin-top: 14px; }
+.agregar input {
+  flex: 1; min-width: 0; font: inherit; padding: 6px 12px;
+  border: 1px solid var(--borde); border-radius: 999px; background: var(--tarjeta); color: var(--texto);
+}
