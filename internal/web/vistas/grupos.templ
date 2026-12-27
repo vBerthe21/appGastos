@@ -60,6 +60,11 @@ templ GrupoDetalle(g service.Grupo, aportes []service.Aporte, movs []service.Tra
 				}
 			</ul>
 		}
+		<button
+			class="boton boton-peligro boton-ancho salir-grupo"
+			hx-post={ fmt.Sprintf("/grupos/%d/salir", g.ID) }
+			hx-confirm={ fmt.Sprintf("¿Salir de %s? Lo que gastaste en el grupo queda en su historial.", g.Nombre) }
+		>Salir del grupo</button>
 	}
 }
 

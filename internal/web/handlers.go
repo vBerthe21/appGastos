@@ -658,3 +658,18 @@ func (h *Handler) AgregarMiembro(w http.ResponseWriter, r *http.Request) {
 	}
 	vistas.Miembros(g.ID, aportes, exito, problema).Render(r.Context(), w)
 }
+
+// POST /grupos/{id}/salir
+func (h *Handler) SalirDeGrupo(w http.ResponseWriter, r *http.Request) {
+	dni := dniDe(r)
+	g, ok := h.grupoPropio(w, r, dni)
+	if !ok {
+		return
+	}
+	if err := h.svc.SalirDeGrupo(r.Context(), g.ID, dni); err != nil {
+		log.Println(err)
+		http.Error(w, "No se pudo salir del grupo", http.StatusInternalServerError)
+		return
+	}
+	w.Header().Set("HX-Redirect", "/grupos")
+}

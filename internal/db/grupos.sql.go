@@ -23,6 +23,17 @@ func (q *Queries) AgregarMiembro(ctx context.Context, arg AgregarMiembroParams) 
 	return err
 }
 
+const borrarGrupoVacio = `-- name: BorrarGrupoVacio :exec
+DELETE FROM grupo g
+WHERE g.id = $1
+  AND NOT EXISTS (SELECT 1 FROM pertenece p WHERE p.id_grupo = g.id)
+`
+
+func (q *Queries) BorrarGrupoVacio(ctx context.Context, id int32) error {
+	_, err := q.db.Exec(ctx, borrarGrupoVacio, id)
+	return err
+}
+
 const crearGrupo = `-- name: CrearGrupo :one
 WITH nuevo AS (
     INSERT INTO grupo (nombre) VALUES ($1) RETURNING id
@@ -42,4 +53,18 @@ func (q *Queries) CrearGrupo(ctx context.Context, arg CrearGrupoParams) (int32, 
 	var id_grupo int32
 	err := row.Scan(&id_grupo)
 	return id_grupo, err
+}
+
+const salirDeGrupo = `-- name: SalirDeGrupo :exec
+DELETE FROM pertenece WHERE dni_usuario = $1 AND id_grupo = $2
+`
+
+type SalirDeGrupoParams struct {
+	DniUsuario int32
+	IDGrupo    int32
+}
+
+func (q *Queries) SalirDeGrupo(ctx context.Context, arg SalirDeGrupoParams) error {
+	_, err := q.db.Exec(ctx, salirDeGrupo, arg.DniUsuario, arg.IDGrupo)
+	return err
 }

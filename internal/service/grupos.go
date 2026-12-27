@@ -97,3 +97,12 @@ func (s *Service) AgregarMiembro(ctx context.Context, idGrupo, dni int32) error 
 	}
 	return err
 }
+
+// SalirDeGrupo saca al usuario del grupo, y borra el grupo si era el último.
+func (s *Service) SalirDeGrupo(ctx context.Context, idGrupo, dni int32) error {
+	err := s.q.SalirDeGrupo(ctx, db.SalirDeGrupoParams{DniUsuario: dni, IDGrupo: idGrupo})
+	if err != nil {
+		return err
+	}
+	return s.q.BorrarGrupoVacio(ctx, idGrupo)
+}
