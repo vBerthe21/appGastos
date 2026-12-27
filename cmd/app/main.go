@@ -71,6 +71,5 @@ func main() {
 	if puerto == "" {
 		puerto = "8080" // en tu compu no existe PORT: seguimos usando 8080
 	}
-	log.Println("escuchando en el puerto " + puerto)
 	log.Fatal(http.ListenAndServe(":"+puerto, mux))
 }
