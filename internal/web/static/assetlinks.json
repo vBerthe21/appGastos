@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "io.github.vberthe21.gastos",
+        "sha256_cert_fingerprints": ["C6:62:B9:F1:82:32:71:9C:F4:BF:AB:70:44:84:44:92:A1:16:A4:33:3C:D2:6F:65:63:2F:4A:FB:C5:08:28:F5"]
+      }
+    }]

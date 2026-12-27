@@ -38,6 +38,9 @@ func main() {
 	mux.HandleFunc("GET /sw.js", func(w http.ResponseWriter, r *http.Request) {
 		http.ServeFile(w, r, "internal/web/static/sw.js")
 	})
+	mux.HandleFunc("GET /.well-known/assetlinks.json", func(w http.ResponseWriter, r *http.Request) {
+		http.ServeFile(w, r, "internal/web/static/assetlinks.json")
+	})
 	mux.HandleFunc("GET /login", h.LoginPagina)
 	mux.HandleFunc("POST /login", h.Login)
 	mux.HandleFunc("GET /registro", h.RegistroPagina)
