@@ -33,6 +33,11 @@ func main() {
 
 	// Públicas: no piden sesión
 	mux.Handle("GET /static/", http.StripPrefix("/static/", http.FileServer(http.Dir("internal/web/static"))))
+	// El service worker tiene que estar en la raíz: solo controla las páginas
+	// que están "debajo" de su dirección, y en /static/ solo controlaría /static/.
+	mux.HandleFunc("GET /sw.js", func(w http.ResponseWriter, r *http.Request) {
+		http.ServeFile(w, r, "internal/web/static/sw.js")
+	})
 	mux.HandleFunc("GET /login", h.LoginPagina)
 	mux.HandleFunc("POST /login", h.Login)
 	mux.HandleFunc("GET /registro", h.RegistroPagina)

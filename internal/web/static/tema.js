@@ -24,3 +24,8 @@ document.addEventListener("DOMContentLoaded", function () {
     interruptor.checked = localStorage.getItem("tema") === "oscuro";
   }
 });
+
+// 4. Registrar el service worker (lo necesita la app instalable).
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("/sw.js");
+}

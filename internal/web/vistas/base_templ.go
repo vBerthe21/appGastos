@@ -134,7 +134,7 @@ func cabeza(titulo string) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 9, " · Gastos</title><script src=\"/static/tema.js\"></script><link rel=\"stylesheet\" href=\"/static/estilos.css\"><script src=\"/static/htmx.min.js\" defer></script></head>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 9, " · Gastos</title><link rel=\"manifest\" href=\"/static/manifest.json\"><meta name=\"theme-color\" content=\"#0f766e\"><link rel=\"icon\" href=\"/static/icono-192.png\"><link rel=\"apple-touch-icon\" href=\"/static/apple-touch-icon.png\"><script src=\"/static/tema.js\"></script><link rel=\"stylesheet\" href=\"/static/estilos.css\"><script src=\"/static/htmx.min.js\" defer></script></head>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
