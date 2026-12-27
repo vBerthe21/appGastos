@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log"
 	"net/http"
+	"os"
 	"strconv"
 	"strings"
 	"time"
@@ -16,12 +17,22 @@ import (
 	"github.com/vBerthe21/appGastos/internal/web/vistas"
 )
 
+// En el servidor ponemos PRODUCCION=1: ahí hay HTTPS y la cookie solo viaja cifrada.
+var produccion = os.Getenv("PRODUCCION") == "1"
+
 type Handler struct {
 	svc *service.Service
 }
 
 func NewHandler(svc *service.Service) *Handler {
 	return &Handler{svc: svc}
+}
+
+// Argentina es UTC-3 todo el año (no tiene horario de verano), así que alcanza con una zona fija.
+var zonaAR = time.FixedZone("ART", -3*60*60)
+
+func hoy() time.Time {
+	return time.Now().In(zonaAR)
 }
 
 // mensajeValidacion: "dato invalido: el monto tiene que ser mayor a 0" -> "El monto tiene que ser mayor a 0"
@@ -166,7 +177,7 @@ func (h *Handler) Cargar(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Error al cargar el formulario", http.StatusInternalServerError)
 		return
 	}
-	d := vistas.DatosForm{Tipo: "G", Fecha: time.Now().Format("2006-01-02")}
+	d := vistas.DatosForm{Tipo: "G", Fecha: hoy().Format("2006-01-02")}
 	vistas.Cargar(grupos, d).Render(r.Context(), w)
 }
 
@@ -408,8 +419,8 @@ func (h *Handler) EditarTope(w http.ResponseWriter, r *http.Request) {
 	}
 	// Si no hay tope: de hoy a dentro de una semana
 	monto := ""
-	inicio := time.Now().Format("2006-01-02")
-	fin := time.Now().AddDate(0, 0, 7).Format("2006-01-02")
+	inicio := hoy().Format("2006-01-02")
+	fin := hoy().AddDate(0, 0, 7).Format("2006-01-02")
 	if e.MontoTope != nil && e.TopeInicio != nil && e.TopeFin != nil {
 		monto = strconv.FormatFloat(*e.MontoTope, 'f', -1, 64)
 		inicio = e.TopeInicio.Format("2006-01-02")
@@ -546,7 +557,7 @@ func ponerCookieSesion(w http.ResponseWriter, token string) {
 		Expires:  time.Now().Add(30 * 24 * time.Hour),
 		HttpOnly: true,
 		SameSite: http.SameSiteLaxMode,
-		Secure:   false, // en el deploy va true
+		Secure:   produccion, // en el deploy va true
 	})
 }
 

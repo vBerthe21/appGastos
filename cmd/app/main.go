@@ -67,5 +67,10 @@ func main() {
 	mux.HandleFunc("DELETE /ajustes/tope", auth(h.QuitarTope))
 
 	log.Println("escuchando en http://localhost:8080")
-	log.Fatal(http.ListenAndServe(":8080", mux))
+	puerto := os.Getenv("PORT")
+	if puerto == "" {
+		puerto = "8080" // en tu compu no existe PORT: seguimos usando 8080
+	}
+	log.Println("escuchando en el puerto " + puerto)
+	log.Fatal(http.ListenAndServe(":"+puerto, mux))
 }
