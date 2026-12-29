@@ -27,6 +27,7 @@ func main() {
 	queries := db.New(pool)
 	svc := service.New(queries)
 	h := web.NewHandler(svc)
+	bot := web.NewBot(svc, os.Getenv("TELEGRAM_SECRETO"))
 
 	mux := http.NewServeMux()
 	auth := h.RequiereSesion
@@ -51,6 +52,7 @@ func main() {
 	})
 	mux.HandleFunc("POST /ajustes/telegram", auth(h.VincularTelegram))
 	mux.HandleFunc("DELETE /ajustes/telegram", auth(h.DesvincularTelegram))
+	mux.HandleFunc("POST /telegram", bot.Webhook)
 
 	// Pantallas
 	mux.HandleFunc("GET /{$}", auth(h.Inicio))

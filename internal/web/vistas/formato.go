@@ -70,3 +70,7 @@ func iniciales(nombre, apellido string) string {
 	}
 	return res
 }
+
+// Pesos y Signo son las mismas funciones, exportadas para usarlas fuera de vistas (el bot).
+func Pesos(v float64) string   { return pesos(v) }
+func Signo(tipo string) string { return signo(tipo) }

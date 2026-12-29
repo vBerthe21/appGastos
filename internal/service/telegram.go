@@ -67,3 +67,11 @@ func (s *Service) DesvincularTelegram(ctx context.Context, dni int32) error {
 func (s *Service) TelegramVinculado(ctx context.Context, dni int32) (bool, error) {
 	return s.q.TelegramVinculado(ctx, dni)
 }
+
+func (s *Service) DniDeChat(ctx context.Context, chat int64) (int32, error) {
+	dni, err := s.q.UsuarioDeChat(ctx, chat)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return 0, ErrNoExiste
+	}
+	return dni, err
+}
