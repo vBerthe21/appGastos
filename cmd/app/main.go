@@ -46,6 +46,9 @@ func main() {
 	mux.HandleFunc("GET /registro", h.RegistroPagina)
 	mux.HandleFunc("POST /registro", h.Registro)
 	mux.HandleFunc("POST /salir", h.Salir)
+	mux.HandleFunc("GET /salud", func(w http.ResponseWriter, r *http.Request) {
+		w.Write([]byte("ok"))
+	})
 
 	// Pantallas
 	mux.HandleFunc("GET /{$}", auth(h.Inicio))
