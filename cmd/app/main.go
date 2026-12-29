@@ -77,7 +77,6 @@ func main() {
 	mux.HandleFunc("PUT /ajustes/tope", auth(h.GuardarTope))
 	mux.HandleFunc("DELETE /ajustes/tope", auth(h.QuitarTope))
 
-	log.Println("escuchando en http://localhost:8080")
 	puerto := os.Getenv("PORT")
 	if puerto == "" {
 		puerto = "8080" // en tu compu no existe PORT: seguimos usando 8080
