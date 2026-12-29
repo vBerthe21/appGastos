@@ -99,3 +99,21 @@ func (s *Service) Registrar(ctx context.Context, dni int32, nombre, apellido, cl
 	}
 	return err
 }
+
+func (s *Service) CambiarClave(ctx context.Context, dni int32, actual, nueva string) error {
+	hash, err := s.q.ObtenerClave(ctx, dni)
+	if err != nil {
+		return err
+	}
+	if bcrypt.CompareHashAndPassword([]byte(hash), []byte(actual)) != nil {
+		return fmt.Errorf("%w: la contraseña actual no es correcta", ErrValidacion)
+	}
+	if utf8.RuneCountInString(nueva) < 4 {
+		return fmt.Errorf("%w: la contraseña nueva tiene que tener al menos 4 caracteres", ErrValidacion)
+	}
+	nuevoHash, err := bcrypt.GenerateFromPassword([]byte(nueva), bcrypt.DefaultCost)
+	if err != nil {
+		return err
+	}
+	return s.q.CambiarClave(ctx, db.CambiarClaveParams{Dni: dni, ClaveHash: string(nuevoHash)})
+}

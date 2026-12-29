@@ -684,3 +684,16 @@ func (h *Handler) SalirDeGrupo(w http.ResponseWriter, r *http.Request) {
 	}
 	w.Header().Set("HX-Redirect", "/grupos")
 }
+
+func (h *Handler) CambiarClave(w http.ResponseWriter, r *http.Request) {
+	err := h.svc.CambiarClave(r.Context(), dniDe(r), r.FormValue("actual"), r.FormValue("nueva"))
+	switch {
+	case errors.Is(err, service.ErrValidacion):
+		vistas.FormClave(mensajeValidacion(err), false).Render(r.Context(), w)
+	case err != nil:
+		log.Println(err)
+		http.Error(w, "error interno", http.StatusInternalServerError)
+	default:
+		vistas.FormClave("", true).Render(r.Context(), w)
+	}
+}

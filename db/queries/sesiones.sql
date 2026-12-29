@@ -13,3 +13,6 @@ DELETE FROM sesion WHERE token = $1;
 -- name: CrearUsuario :exec
 INSERT INTO usuario (dni, nombre, apellido, dinero, clave_hash)
 VALUES ($1, $2, $3, 0, $4);
+
+-- name: CambiarClave :exec
+UPDATE usuario SET clave_hash = $2 WHERE dni = $1;

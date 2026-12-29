@@ -76,6 +76,7 @@ func main() {
 	mux.HandleFunc("GET /ajustes/tope/editar", auth(h.EditarTope))
 	mux.HandleFunc("PUT /ajustes/tope", auth(h.GuardarTope))
 	mux.HandleFunc("DELETE /ajustes/tope", auth(h.QuitarTope))
+	mux.HandleFunc("POST /ajustes/clave", auth(h.CambiarClave))
 
 	puerto := os.Getenv("PORT")
 	if puerto == "" {

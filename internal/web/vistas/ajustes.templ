@@ -18,6 +18,7 @@ templ Ajustes(dni int32, e service.Estado) {
 		</section>
 		@TarjetaPiso(e.Piso)
 		@TarjetaTope(e)
+		@FormClave("", false)
 		<section class="tarjeta ajuste">
 			<div>
 				<div class="ajuste-titulo">Modo oscuro</div>
@@ -158,6 +159,29 @@ templ FormTope(monto string, inicio string, fin string, problema string) {
 		<div class="acciones">
 			<button type="submit" class="boton">Guardar</button>
 			<button type="button" class="boton boton-peligro" hx-get="/ajustes/tope" hx-target="closest form" hx-swap="outerHTML">Cancelar</button>
+		</div>
+	</form>
+}
+
+templ FormClave(problema string, listo bool) {
+	<form class="tarjeta form" hx-post="/ajustes/clave" hx-swap="outerHTML">
+		<div class="ajuste-titulo">Contraseña</div>
+		if listo {
+			<p class="msj msj-ok">Listo, cambiaste tu contraseña.</p>
+		}
+		if problema != "" {
+			<p class="msj msj-error">{ problema }</p>
+		}
+		<label class="campo">
+			<span>Actual</span>
+			<input type="password" name="actual" required autocomplete="current-password"/>
+		</label>
+		<label class="campo">
+			<span>Nueva</span>
+			<input type="password" name="nueva" required autocomplete="new-password"/>
+		</label>
+		<div class="acciones">
+			<button type="submit" class="boton">Cambiar contraseña</button>
 		</div>
 	</form>
 }

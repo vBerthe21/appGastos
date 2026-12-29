@@ -20,6 +20,20 @@ func (q *Queries) BorrarSesion(ctx context.Context, token string) error {
 	return err
 }
 
+const cambiarClave = `-- name: CambiarClave :exec
+UPDATE usuario SET clave_hash = $2 WHERE dni = $1
+`
+
+type CambiarClaveParams struct {
+	Dni       int32
+	ClaveHash string
+}
+
+func (q *Queries) CambiarClave(ctx context.Context, arg CambiarClaveParams) error {
+	_, err := q.db.Exec(ctx, cambiarClave, arg.Dni, arg.ClaveHash)
+	return err
+}
+
 const crearSesion = `-- name: CrearSesion :exec
 INSERT INTO sesion (token, dni, vence) VALUES ($1, $2, $3)
 `

@@ -1,3 +1,6 @@
+CREATE EXTENSION IF NOT EXISTS pgcrypto;
+UPDATE usuario SET clave_hash = crypt('cambiame123', gen_salt('bf', 10)) WHERE dni = 33333;
+
 CREATE TABLE usuario(
     dni int NOT NULL PRIMARY KEY,
     nombre VARCHAR(255) NOT NULL,
