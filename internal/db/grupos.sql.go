@@ -9,24 +9,44 @@ import (
 	"context"
 )
 
-const agregarMiembro = `-- name: AgregarMiembro :exec
-INSERT INTO pertenece (dni_usuario, id_grupo) VALUES ($1, $2)
+const aceptarInvitacion = `-- name: AceptarInvitacion :one
+WITH borrada AS (
+    DELETE FROM invitacion
+    WHERE id_grupo = $1::int AND dni_invitado = $2::int
+    RETURNING id_grupo, dni_invitado
+)
+INSERT INTO pertenece (dni_usuario, id_grupo)
+SELECT dni_invitado, id_grupo FROM borrada
+RETURNING id_grupo
 `
 
-type AgregarMiembroParams struct {
-	DniUsuario int32
-	IDGrupo    int32
+type AceptarInvitacionParams struct {
+	Grupo int32
+	Dni   int32
 }
 
-func (q *Queries) AgregarMiembro(ctx context.Context, arg AgregarMiembroParams) error {
-	_, err := q.db.Exec(ctx, agregarMiembro, arg.DniUsuario, arg.IDGrupo)
-	return err
+func (q *Queries) AceptarInvitacion(ctx context.Context, arg AceptarInvitacionParams) (int32, error) {
+	row := q.db.QueryRow(ctx, aceptarInvitacion, arg.Grupo, arg.Dni)
+	var id_grupo int32
+	err := row.Scan(&id_grupo)
+	return id_grupo, err
+}
+
+const adminDeGrupo = `-- name: AdminDeGrupo :one
+SELECT COALESCE(dni_admin, 0)::int AS dni_admin FROM grupo WHERE id = $1
+`
+
+func (q *Queries) AdminDeGrupo(ctx context.Context, id int32) (int32, error) {
+	row := q.db.QueryRow(ctx, adminDeGrupo, id)
+	var dni_admin int32
+	err := row.Scan(&dni_admin)
+	return dni_admin, err
 }
 
 const borrarGrupoVacio = `-- name: BorrarGrupoVacio :exec
 DELETE FROM grupo g
 WHERE g.id = $1
-  AND NOT EXISTS (SELECT 1 FROM pertenece p WHERE p.id_grupo = g.id)
+AND NOT EXISTS (SELECT 1 FROM pertenece p WHERE p.id_grupo = g.id)
 `
 
 func (q *Queries) BorrarGrupoVacio(ctx context.Context, id int32) error {
@@ -36,7 +56,7 @@ func (q *Queries) BorrarGrupoVacio(ctx context.Context, id int32) error {
 
 const crearGrupo = `-- name: CrearGrupo :one
 WITH nuevo AS (
-    INSERT INTO grupo (nombre) VALUES ($1) RETURNING id
+    INSERT INTO grupo (nombre, dni_admin) VALUES ($1, $2::int) RETURNING id
 )
 INSERT INTO pertenece (dni_usuario, id_grupo)
 SELECT $2::int, id FROM nuevo
@@ -53,6 +73,129 @@ func (q *Queries) CrearGrupo(ctx context.Context, arg CrearGrupoParams) (int32, 
 	var id_grupo int32
 	err := row.Scan(&id_grupo)
 	return id_grupo, err
+}
+
+const invitacionesPendientes = `-- name: InvitacionesPendientes :many
+SELECT i.id_grupo, g.nombre AS grupo, u.nombre, u.apellido
+FROM invitacion i
+JOIN grupo g ON g.id = i.id_grupo
+JOIN usuario u ON u.dni = i.dni_invita
+WHERE i.dni_invitado = $1
+ORDER BY g.nombre
+`
+
+type InvitacionesPendientesRow struct {
+	IDGrupo  int32
+	Grupo    string
+	Nombre   string
+	Apellido string
+}
+
+func (q *Queries) InvitacionesPendientes(ctx context.Context, dniInvitado int32) ([]InvitacionesPendientesRow, error) {
+	rows, err := q.db.Query(ctx, invitacionesPendientes, dniInvitado)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []InvitacionesPendientesRow
+	for rows.Next() {
+		var i InvitacionesPendientesRow
+		if err := rows.Scan(
+			&i.IDGrupo,
+			&i.Grupo,
+			&i.Nombre,
+			&i.Apellido,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const invitar = `-- name: Invitar :execrows
+INSERT INTO invitacion (id_grupo, dni_invitado, dni_invita)
+SELECT $1::int, $2::int, $3::int
+WHERE NOT EXISTS (
+    SELECT 1 FROM pertenece
+    WHERE id_grupo = $1::int AND dni_usuario = $2::int
+)
+`
+
+type InvitarParams struct {
+	Grupo    int32
+	Invitado int32
+	Invita   int32
+}
+
+func (q *Queries) Invitar(ctx context.Context, arg InvitarParams) (int64, error) {
+	result, err := q.db.Exec(ctx, invitar, arg.Grupo, arg.Invitado, arg.Invita)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const pasarAdmin = `-- name: PasarAdmin :exec
+UPDATE grupo
+SET dni_admin = (
+    SELECT dni_usuario FROM pertenece
+    WHERE id_grupo = $1::int
+    ORDER BY dni_usuario
+    LIMIT 1
+)
+WHERE id = $1::int AND dni_admin = $2::int
+`
+
+type PasarAdminParams struct {
+	Grupo    int32
+	Saliente int32
+}
+
+func (q *Queries) PasarAdmin(ctx context.Context, arg PasarAdminParams) error {
+	_, err := q.db.Exec(ctx, pasarAdmin, arg.Grupo, arg.Saliente)
+	return err
+}
+
+const quitarMiembro = `-- name: QuitarMiembro :execrows
+DELETE FROM pertenece p
+USING grupo g
+WHERE p.id_grupo = g.id
+AND g.id = $1::int
+AND g.dni_admin = $2::int
+AND p.dni_usuario = $3::int
+AND p.dni_usuario <> g.dni_admin
+`
+
+type QuitarMiembroParams struct {
+	Grupo   int32
+	Admin   int32
+	Miembro int32
+}
+
+func (q *Queries) QuitarMiembro(ctx context.Context, arg QuitarMiembroParams) (int64, error) {
+	result, err := q.db.Exec(ctx, quitarMiembro, arg.Grupo, arg.Admin, arg.Miembro)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const rechazarInvitacion = `-- name: RechazarInvitacion :exec
+DELETE FROM invitacion WHERE id_grupo = $1 AND dni_invitado = $2
+`
+
+type RechazarInvitacionParams struct {
+	IDGrupo     int32
+	DniInvitado int32
+}
+
+func (q *Queries) RechazarInvitacion(ctx context.Context, arg RechazarInvitacionParams) error {
+	_, err := q.db.Exec(ctx, rechazarInvitacion, arg.IDGrupo, arg.DniInvitado)
+	return err
 }
 
 const salirDeGrupo = `-- name: SalirDeGrupo :exec

@@ -21,7 +21,8 @@ CREATE TABLE usuario(
 
 CREATE TABLE grupo(
     id SERIAL PRIMARY KEY,
-    nombre VARCHAR(255) NOT NULL
+    nombre VARCHAR(255) NOT NULL,
+    dni_admin INT REFERENCES usuario(dni) ON DELETE SET NULL
 );
 
 CREATE TABLE transaccion(
@@ -148,4 +149,11 @@ CREATE TABLE vinculo (
     codigo TEXT PRIMARY KEY,
     dni INT NOT NULL REFERENCES usuario(dni) ON DELETE CASCADE,
     vence TIMESTAMPTZ NOT NULL
+);
+
+CREATE TABLE invitacion (
+    id_grupo INT NOT NULL REFERENCES grupo(id) ON DELETE CASCADE,
+    dni_invitado INT NOT NULL REFERENCES usuario(dni) ON DELETE CASCADE,
+    dni_invita INT NOT NULL REFERENCES usuario(dni) ON DELETE CASCADE,
+    PRIMARY KEY (id_grupo, dni_invitado)
 );

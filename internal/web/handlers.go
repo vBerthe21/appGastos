@@ -102,7 +102,13 @@ func (h *Handler) Grupos(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Error al cargar los grupos", http.StatusInternalServerError)
 		return
 	}
-	vistas.Grupos(grupos, len(grupos) == 0).Render(r.Context(), w)
+	invitaciones, err := h.svc.InvitacionesPendientes(r.Context(), dni)
+	if err != nil {
+		log.Println(err)
+		http.Error(w, "Error al cargar los grupos", http.StatusInternalServerError)
+		return
+	}
+	vistas.Grupos(grupos, invitaciones, len(grupos) == 0).Render(r.Context(), w)
 }
 
 // POST /grupos
@@ -141,7 +147,13 @@ func (h *Handler) GrupoDetalle(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Error al cargar el grupo", http.StatusInternalServerError)
 		return
 	}
-	vistas.GrupoDetalle(g, aportes, movs).Render(r.Context(), w)
+	admin, err := h.svc.AdminDeGrupo(r.Context(), g.ID)
+	if err != nil {
+		log.Println(err)
+		http.Error(w, "Error al cargar el grupo", http.StatusInternalServerError)
+		return
+	}
+	vistas.GrupoDetalle(g, admin, dni, aportes, movs).Render(r.Context(), w)
 }
 
 func (h *Handler) Historial(w http.ResponseWriter, r *http.Request) {
@@ -655,25 +667,18 @@ func (h *Handler) AgregarMiembro(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		problema = "El DNI tiene que ser solo números"
 	} else {
-		err = h.svc.AgregarMiembro(r.Context(), g.ID, int32(nuevo))
+		err = h.svc.Invitar(r.Context(), g.ID, dni, int32(nuevo))
 		switch {
 		case errors.Is(err, service.ErrValidacion):
 			problema = mensajeValidacion(err)
 		case err != nil:
 			log.Println(err)
-			problema = "No se pudo agregar, probá de nuevo"
+			problema = "No se pudo invitar, probá de nuevo"
 		default:
-			exito = "Listo, ya está en el grupo"
+			exito = "Invitación enviada. Va a aparecer en el grupo cuando la acepte"
 		}
 	}
-
-	aportes, err := h.svc.ListarAportes(r.Context(), g.ID)
-	if err != nil {
-		log.Println(err)
-		http.Error(w, "Error al cargar los miembros", http.StatusInternalServerError)
-		return
-	}
-	vistas.Miembros(g.ID, aportes, exito, problema).Render(r.Context(), w)
+	h.renderMiembros(w, r, g, dni, exito, problema)
 }
 
 // POST /grupos/{id}/salir
@@ -721,4 +726,81 @@ func (h *Handler) DesvincularTelegram(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	vistas.TarjetaTelegram(false, "").Render(r.Context(), w)
+}
+
+func (h *Handler) AceptarInvitacion(w http.ResponseWriter, r *http.Request) {
+	id, err := strconv.Atoi(r.PathValue("id"))
+	if err != nil {
+		http.NotFound(w, r)
+		return
+	}
+	err = h.svc.AceptarInvitacion(r.Context(), int32(id), dniDe(r))
+	if errors.Is(err, service.ErrNoExiste) {
+		w.Header().Set("HX-Redirect", "/grupos") // ya no existía: volvemos a Grupos, que se ve actualizado
+		return
+	}
+	if err != nil {
+		log.Println(err)
+		http.Error(w, "No se pudo aceptar", http.StatusInternalServerError)
+		return
+	}
+	w.Header().Set("HX-Redirect", fmt.Sprintf("/grupos/%d", id))
+}
+
+func (h *Handler) RechazarInvitacion(w http.ResponseWriter, r *http.Request) {
+	id, err := strconv.Atoi(r.PathValue("id"))
+	if err != nil {
+		http.NotFound(w, r)
+		return
+	}
+	if err := h.svc.RechazarInvitacion(r.Context(), int32(id), dniDe(r)); err != nil {
+		log.Println(err)
+		http.Error(w, "No se pudo rechazar", http.StatusInternalServerError)
+		return
+	}
+	// Respuesta vacía con 200: HTMX reemplaza la tarjeta por nada.
+}
+
+// renderMiembros vuelve a dibujar la tarjeta de miembros con un mensaje.
+func (h *Handler) renderMiembros(w http.ResponseWriter, r *http.Request, g service.Grupo, dni int32, exito, problema string) {
+	aportes, err := h.svc.ListarAportes(r.Context(), g.ID)
+	if err != nil {
+		log.Println(err)
+		http.Error(w, "Error al cargar los miembros", http.StatusInternalServerError)
+		return
+	}
+	admin, err := h.svc.AdminDeGrupo(r.Context(), g.ID)
+	if err != nil {
+		log.Println(err)
+		http.Error(w, "Error al cargar los miembros", http.StatusInternalServerError)
+		return
+	}
+	vistas.Miembros(g.ID, admin, dni, aportes, exito, problema).Render(r.Context(), w)
+}
+
+// POST /grupos/{id}/miembros/{dni}/quitar
+func (h *Handler) QuitarMiembro(w http.ResponseWriter, r *http.Request) {
+	dni := dniDe(r)
+	g, ok := h.grupoPropio(w, r, dni)
+	if !ok {
+		return
+	}
+
+	exito, problema := "", ""
+	miembro, err := strconv.Atoi(r.PathValue("dni"))
+	if err != nil {
+		problema = "DNI inválido"
+	} else {
+		err = h.svc.QuitarMiembro(r.Context(), g.ID, dni, int32(miembro))
+		switch {
+		case errors.Is(err, service.ErrValidacion):
+			problema = mensajeValidacion(err)
+		case err != nil:
+			log.Println(err)
+			problema = "No se pudo quitar, probá de nuevo"
+		default:
+			exito = "Listo, ya no está en el grupo"
+		}
+	}
+	h.renderMiembros(w, r, g, dni, exito, problema)
 }

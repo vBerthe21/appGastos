@@ -6,10 +6,26 @@ import (
 	"github.com/vBerthe21/appGastos/internal/service"
 )
 
-templ Grupos(grupos []service.Grupo, abrirNuevo bool) {
+// Reemplazá tu componente Grupos entero por este (el resto de grupos.templ queda igual).
+
+templ Grupos(grupos []service.Grupo, invitaciones []service.Invitacion, abrirNuevo bool) {
 	@Base("Grupos", "grupos") {
 		<h1>Grupos</h1>
 		<p class="suave intro">Los gastos que cargues en un grupo los ven todos sus miembros.</p>
+		for _, inv := range invitaciones {
+			<section class="tarjeta ajuste-bloque">
+				<div class="ajuste-titulo">{ inv.Nombre } { inv.Apellido } te invitó a { inv.Grupo }</div>
+				<div class="acciones">
+					<button class="boton-chico" hx-post={ fmt.Sprintf("/invitaciones/%d/aceptar", inv.IDGrupo) }>Aceptar</button>
+					<button
+						class="boton-chico boton-chico-peligro"
+						hx-post={ fmt.Sprintf("/invitaciones/%d/rechazar", inv.IDGrupo) }
+						hx-target="closest section"
+						hx-swap="outerHTML"
+					>Rechazar</button>
+				</div>
+			</section>
+		}
 		if len(grupos) == 0 {
 			<p class="suave">Todavía no estás en ningún grupo.</p>
 		}
@@ -33,7 +49,8 @@ templ Grupos(grupos []service.Grupo, abrirNuevo bool) {
 	}
 }
 
-templ GrupoDetalle(g service.Grupo, aportes []service.Aporte, movs []service.Transaccion) {
+
+templ GrupoDetalle(g service.Grupo, admin int32, yo int32, aportes []service.Aporte, movs []service.Transaccion) {
 	@Base(g.Nombre, "grupos") {
 		<a href="/grupos" class="volver">‹ Grupos</a>
 		<h1>{ g.Nombre }</h1>
@@ -42,7 +59,7 @@ templ GrupoDetalle(g service.Grupo, aportes []service.Aporte, movs []service.Tra
 			<p class="suave">Gastado este mes</p>
 			<p class="dinero">{ pesos(g.GastadoMes) }</p>
 		</section>
-		@Miembros(g.ID, aportes, "", "")
+		@Miembros(g.ID, admin, yo, aportes, "", "")
 
 		<h2>Movimientos del grupo</h2>
 		if len(movs) == 0 {
@@ -83,16 +100,30 @@ templ FormNuevoGrupo(nombre string, problema string) {
 	</form>
 }
 
-// Miembros es la tarjeta con la gente del grupo y el formulario para agregar.
-// Al agregar, HTMX reemplaza esta tarjeta entera (id="miembros") con la respuesta.
-templ Miembros(idGrupo int32, aportes []service.Aporte, exito string, problema string) {
+templ Miembros(idGrupo int32, admin int32, yo int32, aportes []service.Aporte, exito string, problema string) {
 	<section class="tarjeta" id="miembros">
 		<div class="ajuste-titulo">Miembros</div>
 		<ul class="aportes">
 			for _, a := range aportes {
 				<li class="fila">
-					<span>{ a.Nombre } { a.Apellido }</span>
-					<span class="suave">{ pesos(a.GastadoMes) } este mes</span>
+					<span>
+						{ a.Nombre } { a.Apellido }
+						if a.Dni == admin {
+							<span class="etiqueta etiqueta-neutra">Admin</span>
+						}
+					</span>
+					<span class="suave">
+						{ pesos(a.GastadoMes) } este mes
+						if yo == admin && a.Dni != admin {
+							<button
+								class="boton-chico boton-chico-peligro"
+								hx-post={ fmt.Sprintf("/grupos/%d/miembros/%d/quitar", idGrupo, a.Dni) }
+								hx-confirm={ fmt.Sprintf("¿Quitar a %s %s del grupo? Lo que gastó queda en el historial del grupo.", a.Nombre, a.Apellido) }
+								hx-target="#miembros"
+								hx-swap="outerHTML"
+							>Quitar</button>
+						}
+					</span>
 				</li>
 			}
 		</ul>
@@ -109,7 +140,8 @@ templ Miembros(idGrupo int32, aportes []service.Aporte, exito string, problema s
 			hx-swap="outerHTML"
 		>
 			<input type="text" name="dni" inputmode="numeric" placeholder="DNI de la persona" required/>
-			<button type="submit" class="boton-chico">Agregar</button>
+			<button type="submit" class="boton-chico">Invitar</button>
 		</form>
 	</section>
 }
+

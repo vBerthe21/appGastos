@@ -60,6 +60,8 @@ func main() {
 	mux.HandleFunc("GET /grupos/{id}", auth(h.GrupoDetalle))
 	mux.HandleFunc("GET /historial", auth(h.Historial))
 	mux.HandleFunc("GET /ajustes", auth(h.Ajustes))
+	mux.HandleFunc("POST /invitaciones/{id}/aceptar", auth(h.AceptarInvitacion))
+	mux.HandleFunc("POST /invitaciones/{id}/rechazar", auth(h.RechazarInvitacion))
 
 	// Cargar, editar y borrar movimientos
 	mux.HandleFunc("GET /cargar", auth(h.Cargar))
@@ -70,6 +72,7 @@ func main() {
 	mux.HandleFunc("POST /grupos", auth(h.CrearGrupo))
 	mux.HandleFunc("POST /grupos/{id}/miembros", auth(h.AgregarMiembro))
 	mux.HandleFunc("POST /grupos/{id}/salir", auth(h.SalirDeGrupo))
+	mux.HandleFunc("POST /grupos/{id}/miembros/{dni}/quitar", auth(h.QuitarMiembro))
 
 	// Piso y tope
 	mux.HandleFunc("GET /ajustes/piso", auth(h.TarjetaPiso))

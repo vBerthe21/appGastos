@@ -9,8 +9,15 @@ import (
 )
 
 type Grupo struct {
-	ID     int32
-	Nombre string
+	ID       int32
+	Nombre   string
+	DniAdmin pgtype.Int4
+}
+
+type Invitacion struct {
+	IDGrupo     int32
+	DniInvitado int32
+	DniInvita   int32
 }
 
 type Pertenece struct {
