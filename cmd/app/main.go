@@ -49,6 +49,8 @@ func main() {
 	mux.HandleFunc("GET /salud", func(w http.ResponseWriter, r *http.Request) {
 		w.Write([]byte("ok"))
 	})
+	mux.HandleFunc("POST /ajustes/telegram", auth(h.VincularTelegram))
+	mux.HandleFunc("DELETE /ajustes/telegram", auth(h.DesvincularTelegram))
 
 	// Pantallas
 	mux.HandleFunc("GET /{$}", auth(h.Inicio))

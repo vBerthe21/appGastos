@@ -245,3 +245,5 @@ a.mov:hover { background: var(--fondo); }
   border: 1px solid var(--borde); border-radius: 999px; background: var(--tarjeta); color: var(--texto);
 }
 .salir-grupo { margin-top: 24px; }
+
+a.boton { display: block; text-align: center; text-decoration: none; }

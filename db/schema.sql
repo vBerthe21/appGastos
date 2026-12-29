@@ -11,6 +11,7 @@ CREATE TABLE usuario(
     fecha_fin_tope date,
     monto_tope numeric(12,2),
     clave_hash TEXT NOT NULL,
+    telegram_chat BIGINT UNIQUE,
 
     CONSTRAINT chk_fechas CHECK (fecha_inicio_tope <= fecha_fin_tope),
 
@@ -141,4 +142,10 @@ CREATE TABLE sesion (
     token      TEXT PRIMARY KEY,
     dni        INT NOT NULL REFERENCES usuario(dni) ON DELETE CASCADE,
     vence      TIMESTAMPTZ NOT NULL
+);
+
+CREATE TABLE vinculo (
+    codigo TEXT PRIMARY KEY,
+    dni INT NOT NULL REFERENCES usuario(dni) ON DELETE CASCADE,
+    vence TIMESTAMPTZ NOT NULL
 );

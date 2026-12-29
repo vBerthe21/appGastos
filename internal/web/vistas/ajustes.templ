@@ -6,7 +6,7 @@ import (
 	"github.com/vBerthe21/appGastos/internal/service"
 )
 
-templ Ajustes(dni int32, e service.Estado) {
+templ Ajustes(dni int32, e service.Estado, vinculado bool) {
 	@Base("Ajustes", "ajustes") {
 		<h1>Ajustes</h1>
 		<section class="tarjeta perfil">
@@ -29,13 +29,7 @@ templ Ajustes(dni int32, e service.Estado) {
 				<span></span>
 			</label>
 		</section>
-		<section class="tarjeta ajuste">
-			<div>
-				<div class="ajuste-titulo">Bot de Telegram</div>
-				<p class="suave">Cargá gastos desde un chat.</p>
-			</div>
-			<span class="etiqueta etiqueta-neutra">Próximamente</span>
-		</section>
+		@TarjetaTelegram(vinculado, "")
 		<form method="post" action="/salir">
 			<button type="submit" class="boton boton-peligro boton-ancho">Salir</button>
 		</form>
@@ -184,4 +178,36 @@ templ FormClave(problema string, listo bool) {
 			<button type="submit" class="boton">Cambiar contraseña</button>
 		</div>
 	</form>
+}
+
+// ---- Telegram ----
+
+const usuarioBot = "appgastos_vberthe_bot"
+
+templ TarjetaTelegram(vinculado bool, codigo string) {
+	<section class="tarjeta ajuste-bloque">
+		<div class="ajuste-titulo">Bot de Telegram</div>
+		if vinculado {
+			<p class="suave">Tu cuenta está vinculada. Podés cargar gastos desde el chat.</p>
+			<div class="acciones">
+				<button
+					class="boton-chico boton-chico-peligro"
+					hx-delete="/ajustes/telegram"
+					hx-confirm="¿Desvincular Telegram?"
+					hx-target="closest section"
+					hx-swap="outerHTML"
+				>Desvincular</button>
+			</div>
+		} else if codigo != "" {
+			<p class="suave">Tocá el botón y después <b>Iniciar</b> en Telegram. Si no se abre, mandale al bot { "@" + usuarioBot } el mensaje <b>{ "/vincular " + codigo }</b>. Vence en 10 minutos.</p>
+			<div class="acciones">
+				<a class="boton" href={ templ.SafeURL("https://t.me/" + usuarioBot + "?start=" + codigo) } target="_blank">Abrir el bot</a>
+			</div>
+		} else {
+			<p class="suave">Cargá gastos desde un chat.</p>
+			<div class="acciones">
+				<button class="boton-chico" hx-post="/ajustes/telegram" hx-target="closest section" hx-swap="outerHTML">Vincular</button>
+			</div>
+		}
+	</section>
 }

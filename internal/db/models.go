@@ -44,6 +44,13 @@ type Usuario struct {
 	FechaFinTope    pgtype.Date
 	MontoTope       pgtype.Numeric
 	ClaveHash       string
+	TelegramChat    pgtype.Int8
+}
+
+type Vinculo struct {
+	Codigo string
+	Dni    int32
+	Vence  pgtype.Timestamptz
 }
 
 type VistaPisoUsuario struct {

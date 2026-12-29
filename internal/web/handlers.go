@@ -224,7 +224,13 @@ func (h *Handler) Ajustes(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Error al cargar los ajustes", http.StatusInternalServerError)
 		return
 	}
-	vistas.Ajustes(dni, e).Render(r.Context(), w)
+	vinculado, err := h.svc.TelegramVinculado(r.Context(), dni)
+	if err != nil {
+		log.Println(err)
+		http.Error(w, "error interno", http.StatusInternalServerError)
+		return
+	}
+	vistas.Ajustes(dni, e, vinculado).Render(r.Context(), w)
 }
 
 // movimientoPropio lee el id de la dirección y trae el movimiento, solo si es del usuario.
@@ -696,4 +702,23 @@ func (h *Handler) CambiarClave(w http.ResponseWriter, r *http.Request) {
 	default:
 		vistas.FormClave("", true).Render(r.Context(), w)
 	}
+}
+
+func (h *Handler) VincularTelegram(w http.ResponseWriter, r *http.Request) {
+	codigo, err := h.svc.GenerarCodigoTelegram(r.Context(), dniDe(r))
+	if err != nil {
+		log.Println(err)
+		http.Error(w, "error interno", http.StatusInternalServerError)
+		return
+	}
+	vistas.TarjetaTelegram(false, codigo).Render(r.Context(), w)
+}
+
+func (h *Handler) DesvincularTelegram(w http.ResponseWriter, r *http.Request) {
+	if err := h.svc.DesvincularTelegram(r.Context(), dniDe(r)); err != nil {
+		log.Println(err)
+		http.Error(w, "error interno", http.StatusInternalServerError)
+		return
+	}
+	vistas.TarjetaTelegram(false, "").Render(r.Context(), w)
 }
