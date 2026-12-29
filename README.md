@@ -21,7 +21,7 @@ Hecha con **Go, PostgreSQL, sqlc, templ y HTMX**. Desplegada en Render con la ba
 - **Cuenta con DNI y contraseña.** Registro, login y sesión de 30 días.
 - **Plata disponible.** Los ingresos la suben y los gastos la bajan. La actualiza un trigger de Postgres, así que nunca se desincroniza.
 - **Movimientos.** Cargar, editar y borrar gastos e ingresos, personales o de un grupo. Historial agrupado por mes con filtro por tipo.
-- **Grupos.** Crear un grupo, sumar gente por DNI y salir. Un gasto del grupo lo ven todos los miembros.
+- **Grupos.** Crear un grupo, invitar gente por DNI (la invitación se acepta o se rechaza) y salir. Quien crea el grupo es el admin y puede quitar miembros. Un gasto del grupo lo ven todos los miembros.
 - **Piso.** Un mínimo de plata que querés conservar. Avisa cuando te acercás y cuando lo pasás.
 - **Tope.** Cuánto querés gastar como máximo entre dos fechas. Avisa al 80% y cuando lo pasás.
 - **Bot de Telegram.** Cargar gastos e ingresos, ver el saldo y los últimos movimientos desde un chat (`gasto 1.500 super`).
@@ -101,6 +101,12 @@ Entendiendo Cuenta como la cuenta que uno tiene en el banco, quizás no cabe en 
 - Para poder anotar un gasto en un grupo, la persona tiene que estar en ese grupo. Lo controla el trigger `fn_revisar_grupo`: si el usuario no pertenece al grupo, la transacción se rechaza.
 - Si alguien sale de un grupo, sus gastos siguen siendo del grupo. Si el último miembro sale, el grupo se borra y sus gastos pasan a ser personales (`ON DELETE SET NULL`).
 
+### Invitaciones y admin
+
+- Invitar no agrega: guarda una fila en `invitacion` (clave primaria `(id_grupo, dni_invitado)`, así no se invita dos veces). Es un `INSERT ... SELECT ... WHERE NOT EXISTS`, que no inserta nada si la persona ya es miembro.
+- Aceptar es un CTE que borra la invitación e inserta en `pertenece` en una sola sentencia. Si la invitación ya no existe, no inserta nada.
+- Quien crea el grupo queda en `grupo.dni_admin`. Quitar a alguien es un `DELETE ... USING grupo` que solo borra si quien lo pide es el admin y el quitado no lo es: el permiso lo chequea la base en la misma sentencia. Si el admin sale, el rol pasa al miembro que queda con DNI más bajo.
+
 ### Crear un grupo en una sola sentencia
 
 Crear un grupo son dos inserts: el grupo y la pertenencia del que lo crea. Si el segundo fallara, quedaría un grupo sin nadie. Por eso es una sola sentencia con un CTE que modifica datos:
@@ -164,11 +170,12 @@ Algunas reglas viven en Postgres, y el servicio traduce sus códigos de error a 
 | Tabla | Columnas |
 | --- | --- |
 | Usuario | DNI (PK), Nombre, Apellido, Clave_hash, Dinero, Telegram_chat\* (único), Piso\*, Fecha_inicio_tope\*, Fecha_fin_tope\*, Monto_tope\* |
-| Grupo | ID (PK), Nombre |
+| Grupo | ID (PK), Nombre, DNI_Admin\* (FK) |
 | Transaccion | ID (PK), DNI_Usuario (FK), ID_Grupo\* (FK), Fecha, Tipo, Monto, Descripcion\* |
 | Pertenece | DNI_Usuario (PK, FK), ID_Grupo (PK, FK) |
 | Sesion | Token (PK), DNI (FK), Vence |
 | Vinculo | Codigo (PK), DNI (FK), Vence |
+| Invitacion | ID_Grupo (PK, FK), DNI_Invitado (PK, FK), DNI_Invita (FK) |
 
 El esquema completo está en [`db/schema.sql`](db/schema.sql).
 
@@ -228,7 +235,9 @@ Las públicas no piden sesión. Las demás pasan por `RequiereSesion`.
 | GET, PUT, DELETE | `/movimientos/{id}` | Editar, guardar y borrar un movimiento propio. |
 | GET, POST | `/grupos` | Lista de grupos y alta de uno nuevo. |
 | GET | `/grupos/{id}` | Detalle del grupo con sus miembros y gastos. |
-| POST | `/grupos/{id}/miembros` | Suma a alguien por DNI. |
+| POST | `/grupos/{id}/miembros` | Invita a alguien por DNI. |
+| POST | `/grupos/{id}/miembros/{dni}/quitar` | El admin quita a un miembro. |
+| POST | `/invitaciones/{id}/aceptar`, `/invitaciones/{id}/rechazar` | Responde una invitación al grupo `{id}`. |
 | POST | `/grupos/{id}/salir` | Sale del grupo. |
 | GET | `/ajustes` | Piso, tope, contraseña, Telegram y cerrar sesión. |
 | POST | `/ajustes/clave` | Cambia la contraseña (pide la actual). |
@@ -316,5 +325,4 @@ make control
 ## Lo que podría seguir
 
 - Recuperar la contraseña por el bot de Telegram.
-- Que las invitaciones a un grupo se tengan que aceptar.
 - Row Level Security en Postgres, como segunda barrera además de los chequeos en Go.
