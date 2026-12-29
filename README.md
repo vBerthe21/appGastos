@@ -24,6 +24,8 @@ Hecha con **Go, PostgreSQL, sqlc, templ y HTMX**. Desplegada en Render con la ba
 - **Grupos.** Crear un grupo, sumar gente por DNI y salir. Un gasto del grupo lo ven todos los miembros.
 - **Piso.** Un mínimo de plata que querés conservar. Avisa cuando te acercás y cuando lo pasás.
 - **Tope.** Cuánto querés gastar como máximo entre dos fechas. Avisa al 80% y cuando lo pasás.
+- **Bot de Telegram.** Cargar gastos e ingresos, ver el saldo y los últimos movimientos desde un chat (`gasto 1.500 super`).
+- **Cambiar contraseña** desde Ajustes.
 - **Celular.** Se instala como app (PWA en Android y iPhone, APK en Android), con pantalla propia cuando no hay internet.
 - **Modo claro y oscuro**, y diseño adaptado a escritorio con barra lateral.
 
@@ -161,11 +163,12 @@ Algunas reglas viven en Postgres, y el servicio traduce sus códigos de error a 
 
 | Tabla | Columnas |
 | --- | --- |
-| Usuario | DNI (PK), Nombre, Apellido, Clave_hash, Dinero, Piso\*, Fecha_inicio_tope\*, Fecha_fin_tope\*, Monto_tope\* |
+| Usuario | DNI (PK), Nombre, Apellido, Clave_hash, Dinero, Telegram_chat\* (único), Piso\*, Fecha_inicio_tope\*, Fecha_fin_tope\*, Monto_tope\* |
 | Grupo | ID (PK), Nombre |
 | Transaccion | ID (PK), DNI_Usuario (FK), ID_Grupo\* (FK), Fecha, Tipo, Monto, Descripcion\* |
 | Pertenece | DNI_Usuario (PK, FK), ID_Grupo (PK, FK) |
 | Sesion | Token (PK), DNI (FK), Vence |
+| Vinculo | Codigo (PK), DNI (FK), Vence |
 
 El esquema completo está en [`db/schema.sql`](db/schema.sql).
 
@@ -217,6 +220,7 @@ Las públicas no piden sesión. Las demás pasan por `RequiereSesion`.
 | --- | --- | --- |
 | GET, POST | `/login`, `/registro` | Pantallas y formularios de entrada (públicas). |
 | POST | `/salir` | Cierra la sesión (pública). |
+| POST | `/telegram` | Webhook del bot (pública, la protege un secreto, ver [Bot de Telegram](#bot-de-telegram)). |
 | GET | `/salud` | Responde "ok" sin tocar la base (pública, ver [Deploy](#deploy)). |
 | GET | `/` | Inicio: dinero, piso, tope y últimos movimientos. |
 | GET | `/historial` | Todos los movimientos por mes. `?tipo=G` o `?tipo=I` filtra. |
@@ -226,7 +230,9 @@ Las públicas no piden sesión. Las demás pasan por `RequiereSesion`.
 | GET | `/grupos/{id}` | Detalle del grupo con sus miembros y gastos. |
 | POST | `/grupos/{id}/miembros` | Suma a alguien por DNI. |
 | POST | `/grupos/{id}/salir` | Sale del grupo. |
-| GET | `/ajustes` | Piso, tope y cerrar sesión. |
+| GET | `/ajustes` | Piso, tope, contraseña, Telegram y cerrar sesión. |
+| POST | `/ajustes/clave` | Cambia la contraseña (pide la actual). |
+| POST, DELETE | `/ajustes/telegram` | Genera un código de vinculación o desvincula Telegram. |
 | GET, PUT, DELETE | `/ajustes/piso`, `/ajustes/tope` | Ver, guardar y quitar (con `/editar` para el formulario). |
 
 Las rutas que usa HTMX devuelven pedazos de HTML, no páginas enteras. Por ejemplo, guardar el piso devuelve solo la tarjeta del piso, que reemplaza al formulario.
@@ -238,6 +244,13 @@ Las rutas que usa HTMX devuelven pedazos de HTML, no páginas enteras. Por ejemp
 - **Render** (plan gratis) compila con `go build -o app ./cmd/app` y corre `./app`. Lee el puerto de la variable `PORT`. Cada `git push` a `main` despliega solo.
 - **Neon** (plan gratis) tiene la base, con la zona horaria `America/Argentina/Buenos_Aires`. La conexión llega por la variable `DATABASE_URL` y nunca está en el repo.
 - Render apaga el servidor tras 15 minutos sin visitas. Un cron externo pide `/salud` cada 10 minutos para mantenerlo despierto. Como esa ruta no toca la base, Neon igual se apaga solo cuando nadie usa la app y no gasta horas de cómputo.
+
+## Bot de Telegram
+
+- **Vinculación:** en Ajustes se genera un código de 6 letras, de un solo uso y que vence en 10 minutos (tabla `vinculo`). El botón abre el bot con un *deep link* (`t.me/<bot>?start=CODIGO`), y Telegram le manda `/start CODIGO` al tocar Iniciar. La app busca y borra el código en una sola sentencia (`DELETE ... RETURNING dni`), así dos mensajes con el mismo código no pueden vincular dos veces, y guarda el `chat_id` en `usuario.telegram_chat` (`UNIQUE`).
+- **Webhook, no polling:** Telegram hace un `POST /telegram` por cada mensaje, así que el servidor no consulta nada cuando nadie escribe. La respuesta va en el mismo pedido (`{"method":"sendMessage", ...}`), sin otra llamada a la API.
+- **Seguridad:** la ruta es pública, pero solo acepta pedidos con el encabezado `X-Telegram-Bot-Api-Secret-Token` correcto, comparado en tiempo constante (`crypto/subtle`). El token del bot y el secreto viven en variables de entorno.
+- **Mismo servicio que la web:** `gasto 1.500 super` arma el mismo `NuevaTransaccion` que el formulario, así que pasa por las mismas validaciones y el mismo trigger. Los montos se leen en formato argentino (`1.500,50`).
 
 ## En el celular
 
@@ -302,6 +315,6 @@ make control
 
 ## Lo que podría seguir
 
-- Bot de Telegram para cargar gastos (con webhook).
+- Recuperar la contraseña por el bot de Telegram.
 - Que las invitaciones a un grupo se tengan que aceptar.
 - Row Level Security en Postgres, como segunda barrera además de los chequeos en Go.
