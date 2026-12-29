@@ -1,18 +1,55 @@
 # App de gastos
 
-Una app para anotar gastos personales y del hogar. Cada uno ve su plata disponible y su tope, y los que conviven ven además los gastos de la casa.
+Una app para anotar gastos personales y compartidos. Cada uno ve su plata disponible, su piso y su tope, y los que comparten un grupo (la casa, un viaje) ven además los gastos del grupo.
 
-Hecha con Go, PostgreSQL (en Docker) y sqlc.
+**Probala:** https://appgastos-tz7x.onrender.com (podés crear una cuenta con cualquier DNI).
+
+Hecha con **Go, PostgreSQL, sqlc, templ y HTMX**. Desplegada en Render con la base en Neon, instalable como app en el celular (PWA y APK para Android).
+
+| Inicio | Historial | Grupo |
+| --- | --- | --- |
+| ![Inicio](docs/capturas/inicio.png) | ![Historial](docs/capturas/historial.png) | ![Grupo](docs/capturas/grupo.png) |
+
+| Cargar un gasto | Ajustes (piso y tope) | Modo oscuro |
+| --- | --- | --- |
+| ![Cargar](docs/capturas/cargar.png) | ![Ajustes](docs/capturas/ajustes.png) | ![Modo oscuro](docs/capturas/oscuro.png) |
+
+![Versión de escritorio](docs/capturas/escritorio.png)
+
+## Qué hace
+
+- **Cuenta con DNI y contraseña.** Registro, login y sesión de 30 días.
+- **Plata disponible.** Los ingresos la suben y los gastos la bajan. La actualiza un trigger de Postgres, así que nunca se desincroniza.
+- **Movimientos.** Cargar, editar y borrar gastos e ingresos, personales o de un grupo. Historial agrupado por mes con filtro por tipo.
+- **Grupos.** Crear un grupo, sumar gente por DNI y salir. Un gasto del grupo lo ven todos los miembros.
+- **Piso.** Un mínimo de plata que querés conservar. Avisa cuando te acercás y cuando lo pasás.
+- **Tope.** Cuánto querés gastar como máximo entre dos fechas. Avisa al 80% y cuando lo pasás.
+- **Celular.** Se instala como app (PWA en Android y iPhone, APK en Android), con pantalla propia cuando no hay internet.
+- **Modo claro y oscuro**, y diseño adaptado a escritorio con barra lateral.
+
+## Stack y por qué
+
+| Pieza | Para qué | Por qué esta |
+| --- | --- | --- |
+| Go (`net/http`) | Servidor web | Sin framework: el router de la librería estándar alcanza y se entiende todo lo que pasa. |
+| PostgreSQL | Base de datos | Triggers, vistas y CTEs dejan las reglas importantes en la base, no en el código. |
+| sqlc | Consultas | Escribo SQL y genera Go tipado. Si la consulta está mal, no compila. |
+| templ | Vistas HTML | Plantillas que compilan a Go, con tipos. |
+| HTMX | Interacción | Formularios y edición en el lugar sin escribir JavaScript ni armar una API JSON. |
+| Render + Neon | Deploy | Planes gratis. Cada `git push` despliega solo. |
 
 ## Cómo correrlo
 
-Hace falta Docker, Go y sqlc. Desde la carpeta del proyecto:
+Hace falta Docker, Go, sqlc y templ. Desde la carpeta del proyecto:
 
 ```
-make db      # levanta Postgres y espera a que esté listo
-make seed    # carga los datos de prueba
-make run     # arranca el servidor en localhost:8080
+cp .env.example .env   # y completá los valores
+make db                # levanta Postgres y espera a que esté listo
+make seed              # carga los datos de prueba
+make run               # arranca el servidor en localhost:8080
 ```
+
+Usuarios de prueba (solo en local, los carga el seed): DNI `22222` y `11111`, contraseña `1234`.
 
 | Comando | Qué hace |
 | --- | --- |
@@ -26,26 +63,21 @@ make run     # arranca el servidor en localhost:8080
 | `make run` | Arranca el servidor. |
 | `make demo` | Corre la demo de concurrencia (ver más abajo). |
 
-## Alcance
+Si cambiás un `.templ`, regenerá con `templ generate`.
 
-La versión mínima tiene cinco piezas. Todo lo demás se agrega solo si sobra tiempo.
+## Estructura
 
-### Entra
-
-1. **Usuarios y hogar.** Un usuario simple (nombre, sin contraseña) y un hogar con sus miembros.
-2. **Plata disponible.** Los ingresos (por ejemplo, lo que manda tu mamá) la suben y los gastos la bajan.
-3. **Gastos.** Monto, fecha, descripción y si es personal o del hogar. Se carga una sola vez: aparece en la pestaña personal y, si es del hogar, también en la familiar. Lo paga siempre quien lo carga y no genera deudas entre miembros.
-4. **Tope.** Cuánto querés gastar como máximo entre una fecha de inicio y una de fin que elige el usuario. Solo cuentan los gastos de ese plazo, no se renueva solo y uno nuevo reemplaza al anterior. Avisa cuando te acercás (por ejemplo, al 80%) y cuando lo pasás. No bloquea.
-5. **Piso.** Un mínimo de plata disponible (por ejemplo, $100.000). Avisa cuando te acercás y cuando lo pasás. No bloquea. Tope y piso son opcionales y los define cada usuario.
-
-### Lo que la base tiene que garantizar
-
-- Que ninguna transacción se pierda al actualizar la plata disponible, aunque lleguen dos al mismo tiempo (ver [Concurrencia](#concurrencia)).
-- Que la plata disponible siempre coincida con ingresos menos gastos.
-
-### Queda afuera
-
-Login con contraseña, deudas entre miembros, categorías, gráficos, varias monedas y app nativa de celular (se usa desde el navegador del celular).
+```
+cmd/app/            main.go: rutas y arranque
+db/schema.sql       tablas, triggers y vistas
+db/queries/         consultas SQL que lee sqlc
+internal/db/        código generado por sqlc
+internal/service/   reglas de negocio y validaciones
+internal/web/       handlers, middleware de sesión
+internal/web/vistas componentes templ
+internal/web/static CSS, HTMX, íconos, manifest y service worker
+internal/demo/      demo de concurrencia
+```
 
 ---
 
@@ -65,6 +97,24 @@ Entendiendo Cuenta como la cuenta que uno tiene en el banco, quizás no cabe en 
 ### Transacciones en grupos
 
 - Para poder anotar un gasto en un grupo, la persona tiene que estar en ese grupo. Lo controla el trigger `fn_revisar_grupo`: si el usuario no pertenece al grupo, la transacción se rechaza.
+- Si alguien sale de un grupo, sus gastos siguen siendo del grupo. Si el último miembro sale, el grupo se borra y sus gastos pasan a ser personales (`ON DELETE SET NULL`).
+
+### Crear un grupo en una sola sentencia
+
+Crear un grupo son dos inserts: el grupo y la pertenencia del que lo crea. Si el segundo fallara, quedaría un grupo sin nadie. Por eso es una sola sentencia con un CTE que modifica datos:
+
+```sql
+WITH nuevo AS (
+  INSERT INTO grupo (nombre) VALUES ($1) RETURNING id
+)
+INSERT INTO pertenece (dni_usuario, id_grupo)
+SELECT $2, id FROM nuevo
+RETURNING id_grupo;
+```
+
+Una sentencia es atómica: entran las dos filas o ninguna.
+
+Al salir de un grupo pasa lo contrario: borrar la pertenencia y, si quedó vacío, borrar el grupo, son dos consultas separadas. Todas las partes de una misma sentencia ven la misma foto de la base, así que en una sola, el chequeo de "¿quedó vacío?" todavía vería al miembro que se está borrando.
 
 ### Tope y piso
 
@@ -85,7 +135,25 @@ Ejemplo: tengo dinero en efectivo, Mercado Pago y Cuenta DNI, y gracias a la app
 
 - Tipo puede ser Gasto (`G`) o Ingreso (`I`). Si es gasto, el monto se resta del dinero; si es ingreso, se suma. El monto es siempre positivo.
 
+### Errores de la base como mensajes para el usuario
+
+Algunas reglas viven en Postgres, y el servicio traduce sus códigos de error a mensajes claros:
+
+| Código | Cuándo | Mensaje |
+| --- | --- | --- |
+| `P0001` | Un trigger rechaza la fila (`RAISE EXCEPTION`) | El texto del trigger, por ejemplo que no pertenecés al grupo. |
+| `23505` | Clave repetida | "Ya hay un usuario con ese DNI", "Esa persona ya está en el grupo". |
+| `23503` | Clave foránea inexistente | "No hay ningún usuario con ese DNI". |
+
 ---
+
+## Login y sesiones
+
+- La contraseña se guarda con **bcrypt**, nunca en texto plano.
+- Al entrar se genera un token aleatorio de 32 bytes (`crypto/rand`) que se guarda en la tabla `sesion` con su vencimiento (30 días) y viaja en una cookie `HttpOnly` (JavaScript no la puede leer), `SameSite=Lax` y `Secure` en producción.
+- Un middleware (`RequiereSesion`) envuelve todas las rutas privadas: busca la sesión, y si no existe o venció, manda al login. Si existe, guarda el DNI en el `context` del pedido para que los handlers lo usen.
+- Cada handler que recibe un id (movimiento o grupo) verifica que sea del usuario logueado, así que nadie puede ver ni editar datos ajenos cambiando la URL.
+- Cerrar sesión borra la fila de `sesion`, no solo la cookie.
 
 ## Derivación de tablas
 
@@ -93,10 +161,11 @@ Ejemplo: tengo dinero en efectivo, Mercado Pago y Cuenta DNI, y gracias a la app
 
 | Tabla | Columnas |
 | --- | --- |
-| Usuario | DNI (PK), Nombre, Apellido, Dinero, Piso\*, Fecha_inicio_tope\*, Fecha_fin_tope\*, Monto_tope\* |
+| Usuario | DNI (PK), Nombre, Apellido, Clave_hash, Dinero, Piso\*, Fecha_inicio_tope\*, Fecha_fin_tope\*, Monto_tope\* |
 | Grupo | ID (PK), Nombre |
 | Transaccion | ID (PK), DNI_Usuario (FK), ID_Grupo\* (FK), Fecha, Tipo, Monto, Descripcion\* |
 | Pertenece | DNI_Usuario (PK, FK), ID_Grupo (PK, FK) |
+| Sesion | Token (PK), DNI (FK), Vence |
 
 El esquema completo está en [`db/schema.sql`](db/schema.sql).
 
@@ -140,26 +209,40 @@ El esquema completo está en [`db/schema.sql`](db/schema.sql).
 
 ---
 
-## Endpoints
+## Rutas
+
+Las públicas no piden sesión. Las demás pasan por `RequiereSesion`.
 
 | Método | Ruta | Qué hace |
 | --- | --- | --- |
-| GET | `/usuarios/{dni}/transacciones` | Transacciones de un usuario, con su grupo o "Personal". |
-| GET | `/grupos/{id}/transacciones` | Transacciones de un grupo. |
-| GET | `/usuarios/{dni}/estado` | Dinero del usuario con los avisos de piso y tope. |
-| POST | `/transacciones` | Crea una transacción. Responde 201 con el id. |
-| PUT | `/transacciones/{id}` | Reemplaza una transacción. Responde 204. |
-| DELETE | `/transacciones/{id}` | Borra una transacción. Responde 204. |
+| GET, POST | `/login`, `/registro` | Pantallas y formularios de entrada (públicas). |
+| POST | `/salir` | Cierra la sesión (pública). |
+| GET | `/salud` | Responde "ok" sin tocar la base (pública, ver [Deploy](#deploy)). |
+| GET | `/` | Inicio: dinero, piso, tope y últimos movimientos. |
+| GET | `/historial` | Todos los movimientos por mes. `?tipo=G` o `?tipo=I` filtra. |
+| GET, POST | `/cargar` | Formulario y alta de un movimiento. |
+| GET, PUT, DELETE | `/movimientos/{id}` | Editar, guardar y borrar un movimiento propio. |
+| GET, POST | `/grupos` | Lista de grupos y alta de uno nuevo. |
+| GET | `/grupos/{id}` | Detalle del grupo con sus miembros y gastos. |
+| POST | `/grupos/{id}/miembros` | Suma a alguien por DNI. |
+| POST | `/grupos/{id}/salir` | Sale del grupo. |
+| GET | `/ajustes` | Piso, tope y cerrar sesión. |
+| GET, PUT, DELETE | `/ajustes/piso`, `/ajustes/tope` | Ver, guardar y quitar (con `/editar` para el formulario). |
 
-Los datos mal cargados (tipo distinto de G o I, monto no positivo, fecha inválida) responden 400 con el motivo, y un id o DNI que no existe responde 404.
+Las rutas que usa HTMX devuelven pedazos de HTML, no páginas enteras. Por ejemplo, guardar el piso devuelve solo la tarjeta del piso, que reemplaza al formulario.
 
-Ejemplo de crear un gasto de la casa:
+---
 
-```
-curl -i -d "dni=22222&grupo=1&fecha=2026-12-23&tipo=G&monto=1500.50&descripcion=supermercado" localhost:8080/transacciones
-```
+## Deploy
 
-Sin `grupo`, el gasto es personal.
+- **Render** (plan gratis) compila con `go build -o app ./cmd/app` y corre `./app`. Lee el puerto de la variable `PORT`. Cada `git push` a `main` despliega solo.
+- **Neon** (plan gratis) tiene la base, con la zona horaria `America/Argentina/Buenos_Aires`. La conexión llega por la variable `DATABASE_URL` y nunca está en el repo.
+- Render apaga el servidor tras 15 minutos sin visitas. Un cron externo pide `/salud` cada 10 minutos para mantenerlo despierto. Como esa ruta no toca la base, Neon igual se apaga solo cuando nadie usa la app y no gasta horas de cómputo.
+
+## En el celular
+
+- **PWA:** `manifest.json` con íconos (incluido uno *maskable*), y un service worker en la raíz que guarda en caché el CSS y una página para cuando no hay internet. En Android se instala desde Chrome. En iPhone, desde Safari con "Compartir → Agregar a inicio".
+- **APK:** generado con PWABuilder como *Trusted Web Activity*. El archivo `/.well-known/assetlinks.json` le demuestra a Android que la app y la web son del mismo dueño, y por eso abre sin barra de dirección.
 
 ---
 
@@ -167,7 +250,7 @@ Sin `grupo`, el gasto es personal.
 
 ### El problema
 
-Si dos gastos de Juan llegan al mismo tiempo (por ejemplo, uno desde el celular y otro desde el bot) y el dinero se calculara en Go, cada pedido haría tres pasos: leer el dinero, calcular el nuevo y escribirlo.
+Si dos gastos de Juan llegan al mismo tiempo (por ejemplo, uno desde el celular y otro desde la compu) y el dinero se calculara en Go, cada pedido haría tres pasos: leer el dinero, calcular el nuevo y escribirlo.
 
 | Momento | Pedido A (gasto 1.000) | Pedido B (gasto 500) |
 | --- | --- | --- |
@@ -195,7 +278,7 @@ Para correrla: `make demo`.
 ### Por qué la app usa la atómica
 
 - En el `UPDATE dinero = dinero - monto`, Postgres bloquea la fila mientras lee, resta y escribe. Si llega otro pedido, espera, y cuando entra ya ve el valor actualizado.
-- El bloqueo está en la base, así que vale para cualquier programa que escriba (la web, el bot o una consulta a mano). Un mutex en Go solo protegería a un programa.
+- El bloqueo está en la base, así que vale para cualquier programa que escriba (la web, un bot o una consulta a mano). Un mutex en Go solo protegería a un programa.
 - Al estar en el trigger, ningún camino de la app puede olvidarse de actualizar el dinero.
 - `FOR UPDATE` también es correcto, pero mantiene el bloqueo durante cuatro viajes a la base en vez de uno. Conviene cuando hay que decidir algo en Go con el valor leído, por ejemplo si el piso pasara a bloquear gastos.
 
@@ -203,11 +286,11 @@ Para correrla: `make demo`.
 
 ## Datos de prueba
 
-El archivo [`db/seed.sql`](db/seed.sql) carga:
+El archivo [`db/seed.sql`](db/seed.sql) carga, solo para desarrollo local:
 
-- Dos usuarios, uno con tope y piso, otro sin.
+- Dos usuarios ficticios con contraseña `1234`, uno con tope y piso, otro sin.
 - Un grupo "Casa" con los dos como miembros.
-- Transacciones de los dos: ingresos, gastos personales y gastos de la casa.
+- Transacciones de los dos con fechas relativas a hoy (`CURRENT_DATE - n`), así los avisos de tope se ven siempre.
 - El dinero de cada usuario lo calcula el trigger a partir de las transacciones, así que siempre es coherente.
 
 Para cargarlo y verificarlo:
@@ -216,3 +299,9 @@ Para cargarlo y verificarlo:
 make seed
 make control
 ```
+
+## Lo que podría seguir
+
+- Bot de Telegram para cargar gastos (con webhook).
+- Que las invitaciones a un grupo se tengan que aceptar.
+- Row Level Security en Postgres, como segunda barrera además de los chequeos en Go.
