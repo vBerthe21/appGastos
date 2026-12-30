@@ -258,3 +258,46 @@ func TestHTMLSeEscapa(t *testing.T) {
 		t.Error("la descripción se mostró como HTML: un usuario podría meter JavaScript en la página de otro")
 	}
 }
+
+func TestLoginSeBloqueaTrasCincoFallas(t *testing.T) {
+	rutas, _ := app(t)
+	for i := 1; i <= 5; i++ {
+		res := pedir(rutas, "POST", "/login", "", url.Values{"dni": {"22222"}, "clave": {"mal" + strconv.Itoa(i)}})
+		if res.StatusCode != http.StatusUnauthorized {
+			t.Fatalf("intento %d: esperaba 401, vino %d", i, res.StatusCode)
+		}
+	}
+	// Al sexto, aunque ponga la contraseña correcta, no entra: así nadie puede seguir probando.
+	res := pedir(rutas, "POST", "/login", "", url.Values{"dni": {"22222"}, "clave": {"1234"}})
+	if res.StatusCode != http.StatusTooManyRequests {
+		t.Errorf("después de 5 fallas esperaba 429, vino %d", res.StatusCode)
+	}
+	for _, c := range res.Cookies() {
+		if c.Name == "sesion" {
+			t.Error("bloqueado no tendría que recibir cookie de sesión")
+		}
+	}
+	// Otro DNI no se ve afectado.
+	entrar(t, rutas, "11111", "1234")
+}
+
+func TestClaveCortaNoSeAcepta(t *testing.T) {
+	rutas, pool := app(t)
+
+	// Registrarse con 7 caracteres: no crea la cuenta.
+	res := pedir(rutas, "POST", "/registro", "", url.Values{"dni": {"900999"}, "nombre": {"Corta"}, "apellido": {"Clave"}, "clave": {"1234567"}})
+	t.Cleanup(func() { pool.Exec(context.Background(), "DELETE FROM usuario WHERE dni = 900999") })
+	if res.StatusCode != http.StatusBadRequest {
+		t.Errorf("registro con clave de 7: esperaba 400, vino %d", res.StatusCode)
+	}
+	var existe bool
+	pool.QueryRow(context.Background(), "SELECT EXISTS (SELECT 1 FROM usuario WHERE dni = 900999)").Scan(&existe)
+	if existe {
+		t.Error("se creó una cuenta con una contraseña de 7 caracteres")
+	}
+
+	// Cambiar a una de 7: la contraseña vieja tiene que seguir sirviendo.
+	cookie := entrar(t, rutas, "22222", "1234")
+	pedir(rutas, "POST", "/ajustes/clave", cookie, url.Values{"actual": {"1234"}, "nueva": {"1234567"}})
+	entrar(t, rutas, "22222", "1234")
+}

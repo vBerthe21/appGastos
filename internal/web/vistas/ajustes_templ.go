@@ -568,7 +568,7 @@ func FormClave(problema string, listo bool) templ.Component {
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 49, "<label class=\"campo\"><span>Actual</span> <input type=\"password\" name=\"actual\" required autocomplete=\"current-password\"></label> <label class=\"campo\"><span>Nueva</span> <input type=\"password\" name=\"nueva\" required autocomplete=\"new-password\"></label><div class=\"acciones\"><button type=\"submit\" class=\"boton\">Cambiar contraseña</button></div></form>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 49, "<label class=\"campo\"><span>Actual</span> <input type=\"password\" name=\"actual\" required autocomplete=\"current-password\"></label> <label class=\"campo\"><span>Nueva</span> <input type=\"password\" name=\"nueva\" required minlength=\"8\" maxlength=\"72\" autocomplete=\"new-password\"></label><div class=\"acciones\"><button type=\"submit\" class=\"boton\">Cambiar contraseña</button></div></form>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

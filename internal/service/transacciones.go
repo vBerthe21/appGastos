@@ -37,11 +37,12 @@ type Transaccion struct {
 }
 
 type Service struct {
-	q *db.Queries
+	q        *db.Queries
+	intentos *intentos // contraseñas mal por DNI, para frenar a quien prueba muchas
 }
 
 func New(q *db.Queries) *Service {
-	return &Service{q: q}
+	return &Service{q: q, intentos: nuevosIntentos()}
 }
 
 var ErrValidacion = errors.New("dato invalido")

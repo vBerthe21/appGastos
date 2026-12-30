@@ -165,6 +165,8 @@ Algunas reglas viven en Postgres, y el servicio traduce sus códigos de error a 
 - Un middleware (`RequiereSesion`) envuelve todas las rutas privadas: busca la sesión, y si no existe o venció, manda al login. Si existe, guarda el DNI en el `context` del pedido para que los handlers lo usen.
 - Cada handler que recibe un id (movimiento o grupo) verifica que sea del usuario logueado, así que nadie puede ver ni editar datos ajenos cambiando la URL.
 - Cerrar sesión borra la fila de `sesion`, no solo la cookie.
+- Después de 5 contraseñas mal seguidas, ese DNI queda bloqueado 15 minutos (429), aunque después acierte. La cuenta vive en memoria (`internal/service/intentos.go`), protegida con un mutex porque llegan logins en paralelo.
+- La contraseña tiene que tener entre 8 y 72 caracteres, tanto al registrarse como al cambiarla (bcrypt no acepta más de 72 bytes).
 
 ## Derivación de tablas
 
@@ -332,6 +334,8 @@ make carga   # prueba de carga (con la app corriendo en otra terminal: make run)
 | `TestNoAceptarInvitacionQueNoExiste` | Entrar a un grupo sin invitación | No entra |
 | `TestTelegramSinSecreto` | Mandar mensajes falsos al webhook | 401 |
 | `TestHTMLSeEscapa` | Guardar `<script>` en una descripción | Se muestra como texto, no se ejecuta |
+| `TestLoginSeBloqueaTrasCincoFallas` | Probar contraseñas una tras otra | Después de 5 fallas, 429 por 15 minutos aunque acierte |
+| `TestClaveCortaNoSeAcepta` | Registrarse o cambiar a una contraseña de 7 caracteres | No se acepta |
 
 **Carga** ([`cmd/carga`](cmd/carga/main.go)). Crea usuarios de prueba, cada uno entra por `/login` y carga gastos con varios pedidos en paralelo (así el trigger de dinero recibe muchas actualizaciones de la misma fila a la vez). Al final verifica que el dinero de cada usuario coincida con la suma de sus movimientos, y borra los usuarios de prueba. Resultado en una compu de 4 núcleos con todo local:
 

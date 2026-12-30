@@ -508,6 +508,11 @@ func (h *Handler) Login(w http.ResponseWriter, r *http.Request) {
 	}
 
 	token, err := h.svc.IniciarSesion(r.Context(), int32(dniInt), clave)
+	if errors.Is(err, service.ErrDemasiadosIntentos) {
+		w.WriteHeader(http.StatusTooManyRequests) // 429
+		vistas.Login(dniTxt, "Demasiados intentos. Probá de nuevo en 15 minutos").Render(r.Context(), w)
+		return
+	}
 	if errors.Is(err, service.ErrCredenciales) {
 		w.WriteHeader(http.StatusUnauthorized)
 		vistas.Login(dniTxt, "DNI o contraseña incorrectos").Render(r.Context(), w)
