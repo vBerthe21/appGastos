@@ -64,18 +64,21 @@ Usuarios de prueba (solo en local, los carga el seed): DNI `22222` y `11111`, co
 | `make sqlc` | Regenera el código Go de las consultas. |
 | `make run` | Arranca el servidor. |
 | `make demo` | Corre la demo de concurrencia (ver más abajo). |
+| `make test` | Corre los tests de seguridad (ver [Tests](#tests)). |
+| `make carga` | Corre la prueba de carga contra la app local. |
 
 Si cambiás un `.templ`, regenerá con `templ generate`.
 
 ## Estructura
 
 ```
-cmd/app/            main.go: rutas y arranque
+cmd/app/            main.go: arranque
+cmd/carga/          prueba de carga
 db/schema.sql       tablas, triggers y vistas
 db/queries/         consultas SQL que lee sqlc
 internal/db/        código generado por sqlc
 internal/service/   reglas de negocio y validaciones
-internal/web/       handlers, middleware de sesión
+internal/web/       rutas, handlers, middleware de sesión, bot y tests de seguridad
 internal/web/vistas componentes templ
 internal/web/static CSS, HTMX, íconos, manifest y service worker
 internal/demo/      demo de concurrencia
@@ -305,6 +308,37 @@ Para correrla: `make demo`.
 - `FOR UPDATE` también es correcto, pero mantiene el bloqueo durante cuatro viajes a la base en vez de uno. Conviene cuando hay que decidir algo en Go con el valor leído, por ejemplo si el piso pasara a bloquear gastos.
 
 ---
+
+## Tests
+
+Con la base local levantada y el seed cargado (`make db`, `make seed`):
+
+```
+make test    # tests de seguridad
+make carga   # prueba de carga (con la app corriendo en otra terminal: make run)
+```
+
+**Seguridad** ([`internal/web/seguridad_test.go`](internal/web/seguridad_test.go)). Cada test arma la app entera con `web.Rutas` y le manda pedidos como lo haría alguien que intenta algo indebido:
+
+| Test | Qué intenta | Qué tiene que pasar |
+| --- | --- | --- |
+| `TestSinSesionVaAlLogin` | Entrar a pantallas privadas sin sesión | Redirige a `/login` |
+| `TestSesionInventadaVaAlLogin` | Usar una cookie inventada | Redirige a `/login` |
+| `TestClaveIncorrectaNoDaSesion` | Entrar con contraseña equivocada | 401 y sin cookie |
+| `TestCookieDeSesionProtegida` | Leer la cookie desde JavaScript | La cookie es `HttpOnly` y `SameSite=Lax` |
+| `TestNoVerNiBorrarMovimientoAjeno` | Ver, editar y borrar un gasto de otro cambiando el id | 404 y el gasto queda igual |
+| `TestNoQuitarMiembroSinSerAdmin` | Quitar a alguien de un grupo sin ser admin | Sigue en el grupo |
+| `TestNoVerGrupoAjeno` | Ver un grupo ajeno e invitar gente | 404 y ninguna invitación |
+| `TestNoAceptarInvitacionQueNoExiste` | Entrar a un grupo sin invitación | No entra |
+| `TestTelegramSinSecreto` | Mandar mensajes falsos al webhook | 401 |
+| `TestHTMLSeEscapa` | Guardar `<script>` en una descripción | Se muestra como texto, no se ejecuta |
+
+**Carga** ([`cmd/carga`](cmd/carga/main.go)). Crea usuarios de prueba, cada uno entra por `/login` y carga gastos con varios pedidos en paralelo (así el trigger de dinero recibe muchas actualizaciones de la misma fila a la vez). Al final verifica que el dinero de cada usuario coincida con la suma de sus movimientos, y borra los usuarios de prueba. Resultado en una compu de 4 núcleos con todo local:
+
+| Usuarios × pedidos a la vez | Gastos | Pedidos por segundo | 95% respondió en menos de | Fallidos | Plata descuadrada |
+| --- | --- | --- | --- | --- | --- |
+| 50 × 4 | 5.000 | ~2.900 | 76 ms | 0 | 0 |
+| 200 × 8 | 16.000 | ~2.500 | 690 ms | 0 | 0 |
 
 ## Datos de prueba
 

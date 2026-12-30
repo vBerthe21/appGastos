@@ -6,7 +6,7 @@ INSERT INTO usuario (dni, nombre, apellido, dinero, piso, fecha_inicio_tope, fec
 
 
 -- UN GRUPO CASA CON LOS 2 COMO MIEMBROS.
-INSERT INTO grupo (nombre) VALUES ('Casa');
+INSERT INTO grupo (nombre, dni_admin) VALUES ('Casa', 22222);
 INSERT INTO pertenece (dni_usuario, id_grupo) VALUES (22222, 1);
 INSERT INTO pertenece (dni_usuario, id_grupo) VALUES (11111, 1);
 
